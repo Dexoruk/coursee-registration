@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Manage Courses - Registrar</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body>
+    <nav class="navbar navbar-expand-lg navbar-dark bg-dark">
+        <div class="container">
+            <a class="navbar-brand" th:href="@{/}">Course Registration</a>
+            <div class="navbar-nav ms-auto">
+                <a class="nav-link" th:href="@{/registrar}">Dashboard</a>
+                <a class="nav-link" th:href="@{/registrar/courses}">Courses</a>
+                <a class="nav-link" th:href="@{/registrar/sections}">Sections</a>
+                <form th:action="@{/logout}" method="post">
+                    <button type="submit" class="btn btn-link nav-link">Logout</button>
+                </form>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container mt-4">
+        <div class="d-flex justify-content-between align-items-center">
+            <h2>Manage Courses</h2>
+            <a th:href="@{/registrar/courses/new}" class="btn btn-success">Add New Course</a>
+        </div>
+
+        <div th:if="${param.success}" class="alert alert-success mt-3">Course saved successfully.</div>
+        <div th:if="${param.deleted}" class="alert alert-success mt-3">Course deleted successfully.</div>
+        <div th:if="${param.error}" class="alert alert-danger mt-3">Error: cannot delete course with existing sections.</div>
+
+        <table class="table table-striped mt-3">
+            <thead>
+                <tr>
+                    <th>Code</th>
+                    <th>Title</th>
+                    <th>Credits</th>
+                    <th>Capacity</th>
+                    <th>Prerequisites</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr th:each="course : ${courses}">
+                    <td th:text="${course.code}">CS101</td>
+                    <td th:text="${course.title}">Intro to CS</td>
+                    <td th:text="${course.credits}">3</td>
+                    <td th:text="${course.capacity}">30</td>
+                    <td>
+                        <span th:if="${#lists.isEmpty(course.prerequisites)}">None</span>
+                        <span th:each="prereq, iter : ${course.prerequisites}"
+                              th:text="${prereq.code + (iter.last ? '' : ', ')}">CS100</span>
+                    </td>
+                    <td>
+                        <a th:href="@{/registrar/courses/{id}/edit(id=${course.id})}" class="btn btn-sm btn-primary">Edit</a>
+                        <form th:action="@{/registrar/courses/{id}/delete(id=${course.id})}" method="post" class="d-inline">
+                            <button type="submit" class="btn btn-sm btn-danger" onclick="return confirm('Are you sure?')">Delete</button>
+                        </form>
+                    </td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

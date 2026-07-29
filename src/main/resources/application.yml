@@ -1,0 +1,52 @@
+spring:
+  application:
+    name: course-registration
+
+  datasource:
+    url: jdbc:h2:mem:registrationdb;DB_CLOSE_DELAY=-1;DB_CLOSE_ON_EXIT=FALSE
+    driver-class-name: org.h2.Driver
+    username: sa
+    password: password
+
+  jpa:
+    hibernate:
+      ddl-auto: create-drop
+    show-sql: false
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.H2Dialect
+        format_sql: true
+
+  h2:
+    console:
+      enabled: true
+      path: /h2-console
+
+  thymeleaf:
+    cache: false
+    prefix: classpath:/templates/
+    suffix: .html
+
+  sql:
+    init:
+      mode: always
+
+  mail:
+    host: localhost
+    port: 25
+    username:
+    password:
+
+server:
+  port: 8080
+
+# JWT Configuration
+jwt:
+  secret: mySecretKeyForJWTTokenGenerationThatIsLongEnoughForHS256Algorithm123456
+  expiration: 86400000
+
+# Logging
+logging:
+  level:
+    com.nasr: DEBUG
+    org.springframework.security: DEBUG

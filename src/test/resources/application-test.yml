@@ -1,0 +1,33 @@
+spring:
+  application:
+    name: course-registration-test
+
+  datasource:
+    url: jdbc:h2:mem:testdb;DB_CLOSE_DELAY=-1;DB_CLOSE_ON_EXIT=FALSE
+    driver-class-name: org.h2.Driver
+    username: sa
+    password: password
+
+  jpa:
+    hibernate:
+      ddl-auto: create-drop
+    show-sql: false
+
+  h2:
+    console:
+      enabled: false
+
+  sql:
+    init:
+      mode: never
+
+  mail:
+    host: none
+
+jwt:
+  secret: testSecretKeyForJWTTokenGenerationThatIsLongEnoughForHS256Algorithm123456
+  expiration: 86400000
+
+logging:
+  level:
+    com.nasr: DEBUG
