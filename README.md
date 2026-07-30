@@ -224,5 +224,5 @@ Tests cover:
 
 ## License
 
-MIT 
+MIT  mit
 
