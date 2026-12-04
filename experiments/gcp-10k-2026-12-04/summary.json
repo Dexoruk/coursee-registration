@@ -1,6 +1,9 @@
 {
   "fixed": {
     "students": 10000,
+    "starting_ready_pods": 2,
+    "students_observing_seat_by_60s": 4760,
+    "students_observing_seat": 5751,
     "first_minute_pages": 10000,
     "last_page_sent_ms": 59995,
     "pages_ok": 5751,
@@ -43,6 +46,9 @@
   },
   "hpa": {
     "students": 10000,
+    "starting_ready_pods": 2,
+    "students_observing_seat_by_60s": 5177,
+    "students_observing_seat": 6542,
     "first_minute_pages": 10000,
     "last_page_sent_ms": 59995,
     "pages_ok": 6542,
@@ -81,6 +87,51 @@
       "students_with_seat": 6542,
       "committed_batches": 6542,
       "outbox_pending": 15346
+    }
+  },
+  "warm6": {
+    "students": 10000,
+    "starting_ready_pods": 6,
+    "students_observing_seat_by_60s": 3435,
+    "students_observing_seat": 5581,
+    "first_minute_pages": 10000,
+    "last_page_sent_ms": 59999,
+    "pages_ok": 5581,
+    "page_failures": 4419,
+    "batches_sent": 5581,
+    "first_minute_batches_sent": 4757,
+    "choices_sent": 25115,
+    "batches_observed": 5581,
+    "add_failures": 0,
+    "first_minute_batches_observed": 3435,
+    "outcomes_observed": {
+      "ADDED": 23114,
+      "SECTION_FULL": 1397,
+      "CONSENT_REQUIRED": 604
+    },
+    "page_success_p95_ms": 18334,
+    "add_success_p95_ms": 26353,
+    "page_all_p95_ms": 17328,
+    "add_all_p95_ms": 26353,
+    "student_success_p95_ms": 45108,
+    "page_failure_causes": {
+      "ConnectionError": 4419
+    },
+    "add_failure_causes": {},
+    "peak_desired_pods": 6,
+    "peak_ready_pods": 6,
+    "first_scale_request_s": null,
+    "first_extra_ready_s": null,
+    "database": {
+      "schema": "dec04_tenk_warm6",
+      "sections": 1200,
+      "initial_seats": 41965,
+      "seats_left": 18851,
+      "confirmed": 23114,
+      "inconsistent_sections": 0,
+      "students_with_seat": 5581,
+      "committed_batches": 5581,
+      "outbox_pending": 7770
     }
   }
 }

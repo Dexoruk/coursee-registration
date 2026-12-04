@@ -27,10 +27,16 @@ def summarize(directory):
     assert len(page_ok) == len(submitted)
     counts = collections.Counter(o for r in observed for o in r['outcomes'])
     replicas = list(csv.DictReader((directory / 'replicas.csv').open()))
+    starting_pods = int(replicas[0]['desired'])
+    assert int(replicas[0]['ready']) == starting_pods
     def first_scaled(field):
-        return next((float(r['seconds_from_open']) for r in replicas if int(r[field])>2), None)
+        return next((float(r['seconds_from_open']) for r in replicas if int(r[field]) > starting_pods), None)
+    with_seat = [r for r in observed if 'ADDED' in r['outcomes']]
     return {
         'students':len(rows),
+        'starting_ready_pods':starting_pods,
+        'students_observing_seat_by_60s':sum(0 <= r['completed_at'] < 60000 for r in with_seat),
+        'students_observing_seat':len(with_seat),
         'first_minute_pages':sum(0 <= r['page_at'] < 60000 for r in rows),
         'last_page_sent_ms':max(r['page_at'] for r in rows),
         'pages_ok':len(page_ok),
@@ -59,5 +65,5 @@ def summarize(directory):
 
 if __name__ == '__main__':
     root=Path(sys.argv[1])
-    result={mode:summarize(root/mode) for mode in ['fixed','hpa']}
+    result={mode:summarize(root/mode) for mode in ['fixed','hpa','warm6']}
     (root/'summary.json').write_text(json.dumps(result,indent=2)+'\n')
