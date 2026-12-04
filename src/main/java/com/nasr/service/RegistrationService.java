@@ -41,22 +41,23 @@ public class RegistrationService {
         Section section = sectionRepository.findByIdWithLock(sectionId)
                 .orElseThrow(() -> new IllegalArgumentException("Section not found"));
 
-        return registerLocked(student, section);
+        return registerLocked(student, section, activeFor(student));
     }
 
-    Registration registerLocked(User student, Section section) {
+    List<Registration> activeFor(User student) {
+        return registrationRepository.activeForStudent(student);
+    }
+
+    Registration registerLocked(User student, Section section, List<Registration> active) {
         if (section.isConsentRequired()) {
             throw new ConsentRequiredException();
         }
-        validatePrerequisites(student, section.getCourse());
+        validatePrerequisites(active, section.getCourse());
 
-        List<RegistrationStatus> existingStatuses = List.of(RegistrationStatus.CONFIRMED, RegistrationStatus.WAITLISTED);
-        if (registrationRepository.existsByStudentAndSectionAndStatusIn(student, section, existingStatuses)) {
+        if (active.stream().anyMatch(r -> r.getSection().getId().equals(section.getId()))) {
             throw new RegistrationEligibilityException("Already registered or waitlisted for this section");
         }
-
-        List<Registration> currentSchedule = registrationRepository.findConfirmedByStudentAndTerm(student, section.getTerm());
-        checkScheduleConflict(currentSchedule, section);
+        checkScheduleConflict(active, section);
 
         if (section.getSeatsAvailable() <= 0) {
             throw new SectionFullException();
@@ -82,17 +83,14 @@ public class RegistrationService {
     /**
      * Validates that the student has completed all prerequisites for the course.
      */
-    private void validatePrerequisites(User student, Course course) {
+    private void validatePrerequisites(List<Registration> active, Course course) {
         List<Course> prerequisites = course.getPrerequisites();
         if (prerequisites == null || prerequisites.isEmpty()) {
             return;
         }
 
-        // Get all student's confirmed registrations
-        List<Registration> studentRegistrations = registrationRepository.findByStudentAndStatus(
-                student, RegistrationStatus.CONFIRMED);
-
-        List<Long> completedCourseIds = studentRegistrations.stream()
+        List<Long> completedCourseIds = active.stream()
+                .filter(r -> r.getStatus() == RegistrationStatus.CONFIRMED)
                 .map(r -> r.getSection().getCourse().getId())
                 .toList();
 
@@ -116,7 +114,9 @@ public class RegistrationService {
             Section existing = reg.getSection();
 
             // Check same day and time overlap
-            if (existing.getDayOfWeek() == newSection.getDayOfWeek()) {
+            if (reg.getStatus() == RegistrationStatus.CONFIRMED
+                    && existing.getTerm().equals(newSection.getTerm())
+                    && existing.getDayOfWeek() == newSection.getDayOfWeek()) {
                 LocalTime existingStart = existing.getStartTime();
                 LocalTime existingEnd = existing.getEndTime();
                 LocalTime newStart = newSection.getStartTime();

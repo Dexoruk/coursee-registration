@@ -32,7 +32,6 @@ public class CourseController {
             var student = userRepository.findByEmail(authentication.getName()).orElseThrow();
             model.addAttribute("studentId", student.getId());
             model.addAttribute("schedule", registrationService.getStudentSchedule(student.getId(), QuickAddService.TERM));
-            model.addAttribute("catalog", registrationService.getEngineeringCatalog());
             return "preparation";
         }
         String selectedTerm = term != null ? term : "Spring 2026";
@@ -43,6 +42,12 @@ public class CourseController {
         model.addAttribute("availableTerms", List.of(QuickAddService.TERM, "Fall 2025", "Spring 2026", "Summer 2026"));
 
         return "courses";
+    }
+
+    @GetMapping("/courses/catalogue")
+    public String catalogue(Model model) {
+        model.addAttribute("catalog", registrationService.getEngineeringCatalog());
+        return "engineering-catalogue";
     }
 
     @GetMapping("/courses/{id}")

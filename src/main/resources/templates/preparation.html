@@ -88,25 +88,7 @@
         <button id="send">Quick Add</button>
         <p id="feedback" role="status"></p>
       </form>
-      <details>
-        <summary>Engineering course catalogue</summary>
-        <table>
-          <thead>
-            <tr>
-              <th>Course</th>
-              <th>Title</th>
-              <th>Section 01 seats remaining</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr th:each="s : ${catalog}">
-              <td th:text="${s.course.code}"></td>
-              <td th:text="${s.course.title}"></td>
-              <td th:text="${s.seatsAvailable}"></td>
-            </tr>
-          </tbody>
-        </table>
-      </details>
+      <a href="/courses/catalogue" target="_blank" rel="noopener">Engineering course catalogue (opens in a new tab)</a>
     </main>
     <script defer src="/js/preparation.js"></script>
   </body>

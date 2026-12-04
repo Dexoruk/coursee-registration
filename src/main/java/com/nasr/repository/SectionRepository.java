@@ -16,6 +16,18 @@ public interface SectionRepository extends JpaRepository<Section, Long> {
     @Query("SELECT s.id FROM Section s WHERE s.term = :term AND s.course.code = :code AND s.sectionNumber = :number")
     Optional<Long> lookup(String term, String code, int number);
 
+    record ChoiceId(String course, int number, Long id, int seats, boolean consent) {}
+
+    @Query("""
+        SELECT new com.nasr.repository.SectionRepository$ChoiceId(s.course.code, s.sectionNumber, s.id, s.seatsAvailable, s.consentRequired)
+        FROM Section s WHERE s.term = :term AND s.course.code IN :codes AND s.sectionNumber IN :numbers
+        """)
+    List<ChoiceId> lookupChoices(String term, List<String> codes, List<Integer> numbers);
+
+    @Lock(LockModeType.PESSIMISTIC_READ)
+    @Query("SELECT s FROM Section s WHERE s.id = :id AND (s.seatsAvailable <= 0 OR s.consentRequired = true)")
+    Optional<Section> lockUnallocatableForRead(Long id);
+
     List<Section> findByTerm(String term);
 
     @Query("SELECT s FROM Section s WHERE s.course.id = :courseId AND s.term = :term")

@@ -18,6 +18,7 @@ public class QuickAddService {
   public static final String TERM = "Fall 2026";
   private final UserRepository users;
   private final SectionRepository sections;
+  private final CourseRepository courses;
   private final AddSubmissionRepository submissions;
   private final RegistrationService registration;
   private final ObjectMapper mapper;
@@ -52,9 +53,8 @@ public class QuickAddService {
       throw new ResponseStatusException(
           HttpStatus.BAD_REQUEST, "Enter one to five complete course choices.");
     }
-    Long studentId = users.findByEmail(email).orElseThrow().getId();
-    User student = users.findByIdWithLock(studentId).orElseThrow();
-    String id = studentId + ":" + batch.requestId();
+    User student = users.findByEmailWithLock(email).orElseThrow();
+    String id = student.getId() + ":" + batch.requestId();
     String choices = json(batch.choices());
     var previous = submissions.findById(id);
     if (previous.isPresent()) {
@@ -70,14 +70,33 @@ public class QuickAddService {
 
     // Every batch acquires section locks in the same order, even if two students enter reverse
     // lists.
-    Map<Choice, Long> ids = new HashMap<>();
-    for (Choice c : batch.choices())
-      sections.lookup(TERM, c.course(), c.section()).ifPresent(v -> ids.put(c, v));
-    Map<Long, Section> locked = new HashMap<>();
-    for (Long sectionId : new TreeSet<>(ids.values())) {
-      locked.put(sectionId, sections.findByIdWithLock(sectionId).orElseThrow());
+    var codes = batch.choices().stream().map(Choice::course).distinct().toList();
+    var numbers = batch.choices().stream().map(Choice::section).distinct().toList();
+    Map<String, SectionRepository.ChoiceId> candidates = new HashMap<>();
+    for (var match : sections.lookupChoices(TERM, codes, numbers)) {
+      candidates.put(match.course() + "." + match.number(), match);
     }
-
+    Map<Choice, Long> ids = new HashMap<>();
+    var requested = new TreeMap<Long, SectionRepository.ChoiceId>();
+    for (Choice choice : batch.choices()) {
+      var match = candidates.get(choice.course() + "." + choice.section());
+      if (match != null) {
+        ids.put(choice, match.id());
+        requested.put(match.id(), match);
+      }
+    }
+    // Fetch eligibility data before holding the first contested section lock.
+    courses.withPrerequisitesForCodes(codes);
+    List<Registration> active = registration.activeFor(student);
+    Map<Long, Section> locked = new HashMap<>();
+    for (var match : requested.values()) {
+      // Concurrent readers can all reject a sold-out section. If a drop has
+      // freed a seat meanwhile, the predicate fails and we take the write lock.
+      Optional<Section> readOnly = match.seats() <= 0 || match.consent()
+          ? sections.lockUnallocatableForRead(match.id()) : Optional.empty();
+      Section section = readOnly.orElseGet(() -> sections.findByIdWithLock(match.id()).orElseThrow());
+      locked.put(match.id(), section);
+    }
     List<Result> results = new ArrayList<>();
     for (Choice c : batch.choices()) {
       Section section = locked.get(ids.get(c));
@@ -86,7 +105,8 @@ public class QuickAddService {
         continue;
       }
       try {
-        var saved = registration.registerLocked(student, section);
+        var saved = registration.registerLocked(student, section, active);
+        active.add(saved);
         results.add(new Result(c, "ADDED", "Added to your course list.", saved.getId()));
       } catch (ConsentRequiredException e) {
         results.add(new Result(c, "CONSENT_REQUIRED", e.getMessage(), null));

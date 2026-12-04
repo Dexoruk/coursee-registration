@@ -64,6 +64,8 @@ spec:
             httpGet:
               path: /health
               port: http
+            # The opening burst can delay this database-backed check on every replica.
+            failureThreshold: 12
             periodSeconds: 5
             timeoutSeconds: 2
 ---

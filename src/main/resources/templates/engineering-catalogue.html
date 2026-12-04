@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <link rel="stylesheet" href="/css/portal.css" />
+    <title>Engineering course catalogue</title>
+  </head>
+  <body class="prep">
+    <header class="bar">
+      <b>◉ &nbsp; BUIS</b><span>CMPE 48A demo</span><a href="/courses">Course List Preparation</a>
+    </header>
+    <main>
+      <h1>Engineering course catalogue</h1>
+      <p>Fall 2026 · Faculty of Engineering</p>
+      <div class="scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>Course</th>
+              <th>Title</th>
+              <th>Section 01 seats remaining</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr th:each="s : ${catalog}">
+              <td th:text="${s.course.code}"></td>
+              <td th:text="${s.course.title}"></td>
+              <td th:text="${s.seatsAvailable}"></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </main>
+  </body>
+</html>
