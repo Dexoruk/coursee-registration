@@ -9,6 +9,8 @@ spec:
       app: course-app
   template:
     metadata:
+      annotations:
+        course-registration/config-revision: "CONFIG_REVISION"
       labels:
         app: course-app
     spec:

@@ -21,11 +21,11 @@ Use the deployment steps in [README.md](README.md#deploy-to-a-selected-gcp-proje
 
 Set `REGISTRATION_OPENS_AT` to the desired ISO-8601 UTC timestamp before running `deploy/apply.sh`. Its default, 2026-12-07T07:00:00Z, corresponds to 10:00 in Istanbul on December 7. The portal stays available before opening. Accessing the preparation page shows the closed timetable and submitting a registration returns HTTP 423. A registrar can visit `/registrar/opening` and start a countdown from the actual presentation slot. The override is stored once in PostgreSQL and survives restarts and replica changes.
 
-Terraform provisions GKE Autopilot, the private PostgreSQL VM, Artifact Registry, Pub/Sub, the second-generation receipt function and private storage. Use the restricted load balancer from the deployment guide for cross-pod measurements. Port-forwarding a Service is suitable for demonstrating the UI, but pins traffic to a single backing pod.
+Terraform provisions GKE Autopilot, the private PostgreSQL VM, Artifact Registry, Pub/Sub, the second-generation receipt function and private storage. Use the internal load balancer from inside the course VPC for cross-pod measurements. Port-forwarding a Service is suitable for demonstrating the UI, but pins traffic to a single backing pod.
 
 ## Dataset
 
-The engineering catalogue has 30 courses from six departments. Codes and titles follow the university catalogues. Forty numbered sections per course provide an experimental pool of 1,200 sections for the large run. Section counts, timetables, quotas, consent flags and student choices are synthetic. Section 01 of IE 306 starts with zero available seats. The 35-seat race uses ME 120.39.
+The engineering catalogue has 30 courses from six departments. Codes and titles follow the university catalogues. Forty numbered sections per course provide an experimental pool of 1,200 sections for the large run. Section counts, timetables, quotas, consent flags and student choices are synthetic. Section 01 of IE 306 starts with zero available seats. The 35-seat race uses ME 120.39 by default. Set `RACE_SECTION` to another fresh, 35-seat ME 120 section to repeat the race without clearing earlier registrations. Section 40 requires instructor consent.
 
 Sources: [Computer Engineering](https://cmpe.bogazici.edu.tr/tr/undergraduate/curriculum/), [Electrical and Electronics Engineering](https://mecha.ee.bogazici.edu.tr/undergraduate-courses), [Industrial Engineering](https://ie.bogazici.edu.tr/undergraduate-courses), [Civil Engineering](https://ce.bogazici.edu.tr/en/pages/undergraduate-course-descriptions/1001), [Chemical Engineering](https://che.bogazici.edu.tr/en/pages/curriculum/7186), [Mechanical Engineering](https://me.bogazici.edu.tr/en/pages/undergradute-courses-catalog/2591).
 
@@ -57,7 +57,9 @@ For the fixed/HPA comparison, run the same deterministic choices twice. Wait for
 
 For resource samples install `google-cloud-monitoring`, then run `python loadtest/collect_cloud.py PROJECT CLUSTER VM_NUMERIC_ID START_UTC END_UTC samples.csv` after Monitoring has ingested the samples. The export includes container CPU cores and memory bytes and VM CPU fraction and used-memory percentage. The VM memory series requires a running Ops Agent. Compare those samples with traffic and latency, and record actual project costs and remaining credit separately.
 
-## Measured local results
+## Measured results
+
+See [the GCP deployment and 200-student results](experiments/gcp-2026-12-04/README.md).
 
 See [the local results, chart and database checks](experiments/local-2026-12-04/README.md).
 

@@ -63,22 +63,23 @@ Terraform state contains generated demo credentials, so keep the state private.
    credential plugin, kubectl, Docker, and Terraform. Copy `infra/terraform.tfvars.example` to
    `infra/terraform.tfvars` and set the project ID. For the first benchmark, set
    `db_machine_type = "e2-small"`.
-2. Run `terraform -chdir=infra plan -out=course.tfplan`. Review the plan, then run
+2. Run `terraform -chdir=infra init`, then `terraform -chdir=infra plan -out=course.tfplan`. Review the plan, then run
    `terraform -chdir=infra apply course.tfplan`. Read `terraform -chdir=infra output -json deployment`
    for the cluster, registry, and VM names.
 3. Run `gcloud auth configure-docker REGION-docker.pkg.dev`. Build and push with
    `docker buildx build --platform linux/amd64 --tag IMAGE --push .`, where `IMAGE` is the
    `image_repository` output plus `/course-app:VERSION`. Run `bash deploy/apply.sh IMAGE fixed`
    for the fixed two-pod benchmark or `bash deploy/apply.sh IMAGE hpa` to enable two to six pods.
-4. Get cluster credentials with `gcloud container clusters get-credentials CLUSTER --region REGION --project PROJECT`.
-   Run `kubectl -n course-registration port-forward service/course-app 8080:80` for a local demo.
-   For multi-pod load tests from your own machine, copy `deploy/load-balancer.yaml.example`,
-   replace the documentation IP with the test client's public IP and apply the copy.
-   This benchmark endpoint uses HTTP. Use synthetic accounts, and apply TLS for public access.
+4. Open the GKE portal on your computer with
+   `bash deploy/open-portal.sh cmpe48a-registration-do26`, then visit
+   [the student portal](http://127.0.0.1:8486/). The tunnel uses a temporary kubeconfig.
+   For load tests, send traffic from the project VPC to the internal load balancer.
+   Get its address from the course cluster with
+   `kubectl -n course-registration get service course-portal`.
 5. Compare the smaller `e2-standard-2` VM with the `e2-standard-8` default using the same workload.
    Review each resize plan for an in-place VM change before applying. The VM will restart and the persistent boot
    disk retains PostgreSQL data. Check readiness before restarting Locust.
-6. When grading and demos are finished, remove the benchmark Service first so GKE can release
+6. When grading and demos are finished, delete the `course-portal` Kubernetes Service first so GKE can release
    its load balancer. Export any results or PDFs you need and empty the private receipts bucket
    before destroying the infrastructure.
 

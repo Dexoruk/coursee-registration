@@ -161,3 +161,12 @@ resource "google_secret_manager_secret_iam_member" "application_mount" {
   member     = "principal://iam.googleapis.com/projects/${data.google_project.course.number}/locations/global/workloadIdentityPools/${var.project_id}.svc.id.goog/subject/ns/${local.namespace}/sa/${local.app_account}"
   depends_on = [google_container_cluster.course]
 }
+
+# The Kubernetes service account is linked to this IAM service account. GKE
+# can therefore request mounted configuration using the impersonated identity.
+resource "google_secret_manager_secret_iam_member" "application_identity" {
+  for_each  = google_secret_manager_secret.app
+  secret_id = each.value.id
+  role      = "roles/secretmanager.secretAccessor"
+  member    = google_service_account.app.member
+}

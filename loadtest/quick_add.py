@@ -48,7 +48,8 @@ def mark(stage, epoch):
 
 def choices_for(index, race):
     if race:
-        return [{"department": "ME", "code": "120", "section": 39}]
+        section = int(os.getenv("RACE_SECTION", "39"))
+        return [{"department": "ME", "code": "120", "section": section}]
     dept = list(COURSES)[index % 6]
     rng = random.Random(index)
     codes = rng.sample(COURSES[dept], 4 + index % 2)

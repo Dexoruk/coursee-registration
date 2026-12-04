@@ -9,7 +9,9 @@ mock_provider "archive" {
 }
 
 variables {
-  project_id = "course-test-project"
+  project_id      = "course-test-project"
+  db_machine_type = "e2-standard-8"
+  db_disk_size_gb = 20
 }
 
 run "standard_database_with_private_network" {
