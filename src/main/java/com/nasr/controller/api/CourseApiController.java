@@ -6,8 +6,10 @@ import com.nasr.model.Section;
 import com.nasr.model.User;
 import com.nasr.repository.UserRepository;
 import com.nasr.service.RegistrationService;
+import com.nasr.service.SectionFullException;
 import lombok.Data;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
@@ -68,10 +70,11 @@ public class CourseApiController {
             return ResponseEntity.ok(Map.of(
                     "id", registration.getId(),
                     "status", registration.getStatus().name(),
-                    "message", registration.getStatus() == com.nasr.model.RegistrationStatus.CONFIRMED
-                            ? "Registration successful"
-                            : "Added to waitlist"
+                    "message", "Registration successful"
             ));
+        } catch (SectionFullException full) {
+            return ResponseEntity.status(HttpStatus.CONFLICT)
+                    .body(Map.of("code", "SECTION_FULL", "error", full.getMessage()));
         } catch (IllegalStateException | IllegalArgumentException e) {
             return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
         }

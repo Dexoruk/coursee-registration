@@ -78,14 +78,14 @@ public class CourseController {
         User user = userRepository.findByEmail(authentication.getName())
                 .orElseThrow(() -> new RuntimeException("User not found"));
 
+        if (request.getTerm() != null && !request.getTerm().isBlank()) {
+            flash.addAttribute("term", request.getTerm());
+        }
+
         try {
             Registration registration = registrationService.registerStudent(user.getId(), request.getSectionId());
-            if (registration.getStatus() == RegistrationStatus.CONFIRMED) {
-                flash.addFlashAttribute("success", "Successfully registered for " + registration.getSection().getCourse().getCode());
-            } else {
-                flash.addFlashAttribute("warning", "Section is full. You've been added to the waitlist.");
-            }
-        } catch (Exception e) {
+            flash.addFlashAttribute("success", "Successfully registered for " + registration.getSection().getCourse().getCode());
+        } catch (IllegalStateException | IllegalArgumentException e) {
             flash.addFlashAttribute("error", e.getMessage());
         }
 
@@ -111,6 +111,7 @@ public class CourseController {
     @Data
     public static class RegisterForSection {
         private Long sectionId;
+        private String term;
     }
 
     @Data

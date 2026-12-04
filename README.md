@@ -11,7 +11,7 @@ A secure course registration system built with Spring Boot 3.x featuring dual au
 - **Role-based Access Control** - STUDENT and REGISTRAR roles
 - **Business Rules**:
   - Prerequisite validation
-  - Automatic waitlisting when sections are full
+  - Immediate registration confirmation or a clear full-section rejection
   - Schedule conflict detection
   - Concurrency-safe seat management (pessimistic locking)
 - **Spring Integration** - Event-driven email notifications
@@ -101,10 +101,10 @@ size and test order with each result. The repeated workload targets 60% browsing
 dropping. This keeps a student's active registrations bounded and lets the workload run
 repeatedly against the same catalogue. Track actual request mix from Locust.
 
-For each run save per-action p95 latency, requests per second, errors, waitlisted outcomes, GKE
+For each run save per-action p95 latency, requests per second, errors, full-section rejections, GKE
 replica counts, and GKE/VM CPU and memory. Track disk I/O and connection or row-lock waits when
 diagnosing PostgreSQL. Compare steady-state results after the initial ramp and distinguish
-the waitlist response from transport failures. Run a separate contention check against the
+expected full-section rejections from transport failures. Run a separate contention check against the
 one-seat `DEMO100` section.
 
 ### Designing for 10,000 arrivals
@@ -115,22 +115,15 @@ Size PostgreSQL from the measured CPU cost of a registration, disk commit latenc
 distribution of submissions across sections. An illustrative 25 ms of CPU per registration
 implies roughly 8.3 vCPU utilization at 333 writes/s, before adding headroom and reads.
 
-There are two designs to benchmark for that target.
+Students receive an immediate result. The app confirms a seat after PostgreSQL commits or
+returns an error such as `409 SECTION_FULL`. Registration commands run synchronously, and
+PDF generation runs asynchronously after commit.
 
-- **Immediate outcomes.** Keep one authoritative PostgreSQL writer, cap the connections from all
-  app pods, cache relatively static course data, and keep seat allocation and enrollment in one
-  short transaction. Compare throughput with requests spread across sections and with requests
-  concentrated on one section. A larger VM can help sustained throughput across sections.
-- **Queued outcomes.** Persist a registration command durably before returning an “accepted”
-  response. A bounded worker pool processes commands at the tested database rate. Use a request
-  ID to deduplicate retries and keep seat allocation atomic. Publish status for the UI to show
-  whether the student is confirmed or waitlisted. At a measured 100 registrations/s, processing
-  10,000 commands takes about 100 seconds once workers are operating at that rate. Define the
-  acceptable wait and any ordering rule before adopting this design.
-
-The configured Pub/Sub topic is for PDF generation after a database commit. The queued
-registration design would need a separate command topic and workers. Validate sustained capacity,
-peak queue age and the one-seat concurrency case before claiming 10,000-student support.
+Registrations for different sections lock different rows. Compare an opening burst spread
+across departments with a rush for a single popular section. In both cases, monitor PostgreSQL
+CPU, transaction duration, disk commit latency, and row-lock waits. Use those measurements to
+size the writer, cap total database connections, and decide whether caching catalogue reads
+or shortening the write transaction is the next improvement.
 
 ## Quick Start
 
@@ -242,12 +235,14 @@ The JWT filter is applied to `/api/**` endpoints, while the web filter chain han
 
 Registration uses **pessimistic locking** (`@Lock(LockModeType.PESSIMISTIC_WRITE)`) on the Section entity to prevent overbooking:
 
-1. When a student attempts to register, the system acquires a row-level lock on the section
+1. When a student attempts to register, PostgreSQL locks the student row and then the requested section row
 2. Checks current confirmed count vs capacity
-3. Either decrements seats (if capacity available) or waitlists the student
-4. Lock is released after transaction completes
+3. Saves the confirmed registration and decrements seats in the same transaction, or returns
+   `409 SECTION_FULL` when the section has reached capacity
+4. The locks release when the transaction ends
 
-This prevents race conditions where multiple concurrent requests could overbook a section.
+This prevents overbooking and lets overlapping requests from the same student see each
+other's schedule changes. Existing waitlist records are handled when a confirmed student drops.
 
 ### Event-Driven Notifications
 

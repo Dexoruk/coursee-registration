@@ -55,12 +55,23 @@ class Student(HttpUser):
             section_id = random.choice(self.sections)
             with self.client.post("/api/register", json={"sectionId": section_id},
                                   name="register for section", catch_response=True) as response:
-                if response.ok:
-                    self.registration_id = response.json()["id"]
-                    if response.json()["status"] == "WAITLISTED":
-                        # A legitimate user outcome. Record it separately without double counting the request.
-                        response.request_meta["name"] = "register for section (waitlisted)"
+                if response.status_code in (200, 409):
+                    self.handle_registration_result(response)
         else:
             result = self.client.delete(f"/api/registrations/{self.registration_id}", name="drop section")
             if result.ok:
                 self.registration_id = None
+
+    def handle_registration_result(self, response):
+        try:
+            result = response.json()
+        except ValueError:
+            response.failure("Registration response was not JSON")
+            return
+        if response.status_code == 409 and result.get("code") == "SECTION_FULL":
+            response.request_meta["name"] = "register for section (full)"
+            response.success()
+        elif response.status_code == 200 and result.get("status") == "CONFIRMED" and "id" in result:
+            self.registration_id = result["id"]
+        else:
+            response.failure("Registration response did not report a supported outcome")

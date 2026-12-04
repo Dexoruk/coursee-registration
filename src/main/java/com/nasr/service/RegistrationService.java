@@ -31,81 +31,44 @@ public class RegistrationService {
     private final ApplicationEventPublisher eventPublisher;
 
     /**
-     * Registers a student for a section with full concurrency control.
-     * Uses pessimistic locking to prevent overbooking.
-     *
-     * Business rules:
-     * 1. Check prerequisites are met
-     * 2. Check for schedule conflicts
-     * 3. If section has capacity, register as CONFIRMED
-     * 4. If section is full, auto waitlist the student
-     * 5. On successful registration, check for any waitlisted students to promote
+     * Confirms a seat in one transaction. Lock the student before the section so
+     * simultaneous requests from the same student see each other's schedule changes.
      */
     @Transactional
     public Registration registerStudent(Long studentId, Long sectionId) {
-        log.info("Processing registration request: studentId={}, sectionId={}", studentId, sectionId);
-
-        // Load student
-        User student = userRepository.findById(studentId)
+        User student = userRepository.findByIdWithLock(studentId)
                 .orElseThrow(() -> new IllegalArgumentException("Student not found"));
-
-        // Get section with pessimistic lock to prevent concurrent overbooking
         Section section = sectionRepository.findByIdWithLock(sectionId)
                 .orElseThrow(() -> new IllegalArgumentException("Section not found"));
 
-        // 1. Validate prerequisites
         validatePrerequisites(student, section.getCourse());
 
-        // 2. Check for existing registration
         List<RegistrationStatus> existingStatuses = List.of(RegistrationStatus.CONFIRMED, RegistrationStatus.WAITLISTED);
         if (registrationRepository.existsByStudentAndSectionAndStatusIn(student, section, existingStatuses)) {
             throw new IllegalStateException("Already registered or waitlisted for this section");
         }
 
-        // 3. Check for schedule conflicts
         List<Registration> currentSchedule = registrationRepository.findConfirmedByStudentAndTerm(student, section.getTerm());
         checkScheduleConflict(currentSchedule, section);
 
-        // 4. Determine registration status based on capacity
-        long currentConfirmedCount = registrationRepository.countConfirmedBySection(section);
-        RegistrationStatus status;
-
-        if (currentConfirmedCount < section.getCourse().getCapacity()) {
-            // Has capacity - register as CONFIRMED
-            status = RegistrationStatus.CONFIRMED;
-            // Decrement seats atomically (with lock already held)
-            section.setSeatsAvailable(section.getSeatsAvailable() - 1);
-            sectionRepository.save(section);
-        } else {
-            // Section full - auto waitlist
-            status = RegistrationStatus.WAITLISTED;
-            log.info("Section {} is full, waitlisting student {}", sectionId, studentId);
+        if (registrationRepository.countConfirmedBySection(section) >= section.getCourse().getCapacity()) {
+            throw new SectionFullException();
         }
 
-        // 5. Create registration
-        Registration registration = Registration.builder()
+        section.setSeatsAvailable(section.getSeatsAvailable() - 1);
+        Registration registration = registrationRepository.save(Registration.builder()
                 .student(student)
                 .section(section)
-                .status(status)
+                .status(RegistrationStatus.CONFIRMED)
                 .timestamp(LocalDateTime.now())
-                .build();
-
-        registration = registrationRepository.save(registration);
+                .build());
 
         eventPublisher.publishEvent(new ReceiptRequested(registration.getId(), section.getId(),
-                "register", section.getCourse().getCode(), status.name()));
-
-        // 6. Publish event for notifications
+                "register", section.getCourse().getCode(), RegistrationStatus.CONFIRMED.name()));
         eventPublisher.publishEvent(new RegistrationEvent(this, RegistrationEventType.REGISTRATION_CONFIRMED,
-                student, section, status));
+                student, section, RegistrationStatus.CONFIRMED));
 
-        log.info("Registration successful: id={}, status={}", registration.getId(), status);
-
-        // 7. If confirmed, check if we can promote someone from waitlist
-        if (status == RegistrationStatus.CONFIRMED) {
-            promoteFromWaitlist(section);
-        }
-
+        log.info("Registration confirmed: id={}", registration.getId());
         return registration;
     }
 
@@ -206,6 +169,8 @@ public class RegistrationService {
      */
     @Transactional
     public void dropRegistration(Long registrationId, Long studentId) {
+        userRepository.findByIdWithLock(studentId)
+                .orElseThrow(() -> new IllegalArgumentException("Student not found"));
         Long sectionId = registrationRepository.findSectionId(registrationId)
                 .orElseThrow(() -> new IllegalArgumentException("Registration not found"));
         Section section = sectionRepository.findByIdWithLock(sectionId)

@@ -93,7 +93,7 @@ class RegistrationServiceTest {
     }
 
     @Test
-    void testWaitlistWhenFull() {
+    void testFullSectionRejectsWithoutSavingRegistration() {
         for (int i = 0; i < cs101.getCapacity(); i++) {
             User other = userRepository.save(User.builder()
                     .name("Other Student " + i)
@@ -104,10 +104,10 @@ class RegistrationServiceTest {
             registrationService.registerStudent(other.getId(), cs101Section1.getId());
         }
 
-        // Try to register - should be waitlisted
-        Registration registration = registrationService.registerStudent(student.getId(), cs101Section1.getId());
-
-        assertEquals(RegistrationStatus.WAITLISTED, registration.getStatus());
+        assertThrows(SectionFullException.class, () ->
+                registrationService.registerStudent(student.getId(), cs101Section1.getId()));
+        assertTrue(registrationRepository.findByStudent(student).isEmpty());
+        assertEquals(0, sectionRepository.findById(cs101Section1.getId()).orElseThrow().getSeatsAvailable());
     }
 
     @Test

@@ -1,7 +1,11 @@
 package com.nasr.security;
 
+import com.nasr.model.Course;
+import com.nasr.model.Section;
 import com.nasr.model.User;
 import com.nasr.model.UserRole;
+import com.nasr.repository.CourseRepository;
+import com.nasr.repository.SectionRepository;
 import com.nasr.repository.UserRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -13,6 +17,9 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
+
+import java.time.DayOfWeek;
+import java.time.LocalTime;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
@@ -28,6 +35,12 @@ class JwtAuthenticationFilterTest {
 
     @Autowired
     private UserRepository userRepository;
+
+    @Autowired
+    private CourseRepository courses;
+
+    @Autowired
+    private SectionRepository sections;
 
     @Autowired
     private JwtUtil jwtUtil;
@@ -126,6 +139,35 @@ class JwtAuthenticationFilterTest {
         mockMvc.perform(get("/api/courses")
                         .header("Authorization", "Bearer " + expiredToken))
                 .andExpect(status().isOk()); // Token is valid but we can't easily test expiration in this setup
+    }
+
+    @Test
+    void registrationReturnsConfirmedOrSectionFull() throws Exception {
+        Course course = courses.save(Course.builder().code("FULL101").title("One-seat course")
+                .credits(3).capacity(1).build());
+        Section section = sections.save(Section.builder().course(course).term("Spring 2026")
+                .seatsAvailable(1).dayOfWeek(DayOfWeek.MONDAY)
+                .startTime(LocalTime.of(9, 0)).endTime(LocalTime.of(10, 0)).build());
+        String registration = """
+                {"sectionId": %d}
+                """.formatted(section.getId());
+
+        mockMvc.perform(post("/api/register").header("Authorization", "Bearer " + validToken)
+                        .contentType(MediaType.APPLICATION_JSON).content(registration))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("CONFIRMED"));
+
+        String otherEmail = "other-student@test.com";
+        userRepository.save(User.builder().name("Other Student").email(otherEmail)
+                .password("unused").role(UserRole.STUDENT).build());
+        String otherToken = jwtUtil.generateToken(org.springframework.security.core.userdetails.User
+                .withUsername(otherEmail).password("unused").roles("STUDENT").build());
+
+        mockMvc.perform(post("/api/register").header("Authorization", "Bearer " + otherToken)
+                        .contentType(MediaType.APPLICATION_JSON).content(registration))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("SECTION_FULL"))
+                .andExpect(jsonPath("$.error").value("This section is full. Choose another section."));
     }
 
     @Test

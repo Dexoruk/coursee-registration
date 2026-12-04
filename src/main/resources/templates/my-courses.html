@@ -54,16 +54,16 @@
                     <td th:text="${reg.section.dayOfWeek}">Monday</td>
                     <td th:text="${reg.section.startTime + ' - ' + reg.section.endTime}">09:00 - 10:30</td>
                     <td>
-                        <span th:if="${reg.status T(com.nasr.model.RegistrationStatus).CONFIRMED}"
+                        <span th:if="${reg.status == T(com.nasr.model.RegistrationStatus).CONFIRMED}"
                               class="badge bg-success">Confirmed</span>
-                        <span th:if="${reg.status T(com.nasr.model.RegistrationStatus).WAITLISTED}"
+                        <span th:if="${reg.status == T(com.nasr.model.RegistrationStatus).WAITLISTED}"
                               class="badge bg-warning">Waitlisted</span>
-                        <span th:if="${reg.status T(com.nasr.model.RegistrationStatus).CANCELLED}"
+                        <span th:if="${reg.status == T(com.nasr.model.RegistrationStatus).CANCELLED}"
                               class="badge bg-danger">Cancelled</span>
                     </td>
                     <td>
                         <form th:action="@{/drop}" method="post" sec:authorize="hasRole('STUDENT')"
-                              th:if="${reg.status T(com.nasr.model.RegistrationStatus).CONFIRMED}">
+                              th:if="${reg.status == T(com.nasr.model.RegistrationStatus).CONFIRMED}">
                             <input type="hidden" name="registrationId" th:value="${reg.id}">
                             <button type="submit" class="btn btn-sm btn-danger">Drop</button>
                         </form>
