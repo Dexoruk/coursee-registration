@@ -12,6 +12,7 @@
     "first_minute_batches_sent": 5097,
     "choices_sent": 25878,
     "batches_observed": 5751,
+    "students_observing_only_rejections": 0,
     "add_failures": 0,
     "first_minute_batches_observed": 4760,
     "outcomes_observed": {
@@ -57,6 +58,7 @@
     "first_minute_batches_sent": 5624,
     "choices_sent": 29439,
     "batches_observed": 6542,
+    "students_observing_only_rejections": 0,
     "add_failures": 0,
     "first_minute_batches_observed": 5177,
     "outcomes_observed": {
@@ -102,6 +104,7 @@
     "first_minute_batches_sent": 4757,
     "choices_sent": 25115,
     "batches_observed": 5581,
+    "students_observing_only_rejections": 0,
     "add_failures": 0,
     "first_minute_batches_observed": 3435,
     "outcomes_observed": {
@@ -132,6 +135,103 @@
       "students_with_seat": 5581,
       "committed_batches": 5581,
       "outbox_pending": 7770
+    }
+  },
+  "grace6": {
+    "students": 10000,
+    "starting_ready_pods": 6,
+    "students_observing_seat_by_60s": 2874,
+    "students_observing_seat": 6587,
+    "first_minute_pages": 10000,
+    "last_page_sent_ms": 59995,
+    "pages_ok": 9926,
+    "page_failures": 74,
+    "batches_sent": 9926,
+    "first_minute_batches_sent": 5195,
+    "choices_sent": 44667,
+    "batches_observed": 6587,
+    "students_observing_only_rejections": 0,
+    "add_failures": 3339,
+    "first_minute_batches_observed": 2874,
+    "outcomes_observed": {
+      "ADDED": 27205,
+      "SECTION_FULL": 1725,
+      "CONSENT_REQUIRED": 743
+    },
+    "page_success_p95_ms": 37822,
+    "add_success_p95_ms": 61789,
+    "page_all_p95_ms": 38309,
+    "add_all_p95_ms": 60007,
+    "student_success_p95_ms": 92043,
+    "page_failure_causes": {
+      "ReadTimeout": 73,
+      "ChunkedEncodingError": 1
+    },
+    "add_failure_causes": {
+      "ReadTimeout": 3319,
+      "ChunkedEncodingError": 10,
+      "500": 10
+    },
+    "peak_desired_pods": 6,
+    "peak_ready_pods": 6,
+    "first_scale_request_s": null,
+    "first_extra_ready_s": null,
+    "database": {
+      "schema": "dec04_tenk_grace6",
+      "sections": 1200,
+      "initial_seats": 41965,
+      "seats_left": 5459,
+      "confirmed": 36506,
+      "inconsistent_sections": 0,
+      "students_with_seat": 9668,
+      "committed_batches": 9848,
+      "outbox_pending": 22059
+    }
+  },
+  "tuned6": {
+    "students": 10000,
+    "starting_ready_pods": 6,
+    "students_observing_seat_by_60s": 5234,
+    "students_observing_seat": 9787,
+    "first_minute_pages": 10000,
+    "last_page_sent_ms": 59995,
+    "pages_ok": 9996,
+    "page_failures": 4,
+    "batches_sent": 9996,
+    "first_minute_batches_sent": 7288,
+    "choices_sent": 44982,
+    "batches_observed": 9996,
+    "students_observing_only_rejections": 209,
+    "add_failures": 0,
+    "first_minute_batches_observed": 5234,
+    "outcomes_observed": {
+      "ADDED": 36731,
+      "SECTION_FULL": 7136,
+      "CONSENT_REQUIRED": 1115
+    },
+    "page_success_p95_ms": 34082,
+    "add_success_p95_ms": 34621,
+    "page_all_p95_ms": 34119,
+    "add_all_p95_ms": 34621,
+    "student_success_p95_ms": 63366,
+    "page_failure_causes": {
+      "ReadTimeout": 4
+    },
+    "add_failure_causes": {},
+    "peak_desired_pods": 6,
+    "peak_ready_pods": 6,
+    "first_scale_request_s": null,
+    "first_extra_ready_s": null,
+    "database": {
+      "schema": "dec04_tenk_tuned6",
+      "sections": 1200,
+      "initial_seats": 41965,
+      "seats_left": 5234,
+      "confirmed": 36731,
+      "inconsistent_sections": 0,
+      "students_with_seat": 9787,
+      "committed_batches": 9996,
+      "outbox_pending": 15939
     }
   }
 }

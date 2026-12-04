@@ -17,3 +17,39 @@ python3 loadtest/gke-pair/summarize.py experiments/gcp-10k-2026-12-04
 ```
 
 To regenerate the presentation chart from the three traces, run `python3 loadtest/gke-pair/plot_comparison.py experiments/gcp-10k-2026-12-04` with Matplotlib installed.
+
+
+## Follow-up with six pre-warmed pods
+
+We repeated the same student schedule twice using two fresh schemas. The first run
+(`grace6`) used the original image with a readiness failure threshold of 12
+instead of 3. The probe still checks PostgreSQL every 5 seconds and times out
+after 2 seconds. The second run (`tuned6`) kept this setting and used the
+application built from the changes in `62c42c6`, tagged `opening-shared-20261204`
+(digest `sha256:14f6cd061d909bd6e42bcbf0a724ed6c5ec4c3887881071a50d752972f77d2a4`).
+The app takes compatible read locks for sections that cannot allocate a seat,
+and rechecks eligibility for the lock in PostgreSQL. An available seat always
+requires a write lock. Batches still lock sections in ascending ID order.
+The app loads the student's active registrations once per batch and fetches course
+prerequisites before locking sections. The optional course catalogue is now
+requested when opened.
+
+In each follow-up, a separate database observer sampled `pg_stat_activity`
+every two seconds. Only sessions tagged with that run's PostgreSQL application
+name were counted. The saved data contain counts by state, wait event and
+query category. A row-lock wait counts an active locking statement waiting on
+`tuple` or `transactionid`. We compare samples from second 10 up to second 60.
+The observer cannot identify a specific contested section from these aggregates.
+The two follow-ups used the same database VM, six application pods, four
+clients, connection pools, timeouts and choices. Each configuration ran once.
+
+Regenerate the follow-up chart with
+`python3 loadtest/gke-pair/plot_tuning.py experiments/gcp-10k-2026-12-04`.
+
+GKE evicted a load-generator pod during the first tuned preauthentication setup.
+The job ended before the opening signal, so that setup generated no measured
+page or Add requests. We restarted all four clients, protected their pods from
+voluntary autoscaler eviction for the lifetime of the job, and verified their
+readiness again before release. This reused the isolated tuned schema after
+login-only traffic. The starting audit records zero enrollments and zero
+committed batches. Previous login sessions may still have existed.

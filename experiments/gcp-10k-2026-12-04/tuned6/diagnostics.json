@@ -1,0 +1,60 @@
+{
+  "readiness_events": [
+    {
+      "pod": "burst-tuned6-7b9784d965-5hgdf",
+      "first": "2026-12-04T16:55:19Z",
+      "last": "2026-12-04T16:56:46Z",
+      "count": 19,
+      "reason": "Readiness probe failed: Get \"[pod health endpoint]\": context deadline exceeded (Client.Timeout exceeded while awaiting headers)"
+    },
+    {
+      "pod": "burst-tuned6-7b9784d965-ckjq2",
+      "first": "2026-12-04T16:48:48Z",
+      "last": "2026-12-04T16:48:48Z",
+      "count": 1,
+      "reason": "Readiness probe failed: Get \"[pod health endpoint]\": dial tcp 10.52.0.135:8080: connect: connection refused"
+    },
+    {
+      "pod": "burst-tuned6-7b9784d965-gprzb",
+      "first": "2026-12-04T16:55:29Z",
+      "last": "2026-12-04T16:56:09Z",
+      "count": 9,
+      "reason": "Readiness probe failed: Get \"[pod health endpoint]\": context deadline exceeded (Client.Timeout exceeded while awaiting headers)"
+    },
+    {
+      "pod": "burst-tuned6-7b9784d965-knq7f",
+      "first": "2026-12-04T16:55:15Z",
+      "last": "2026-12-04T16:56:27Z",
+      "count": 16,
+      "reason": "Readiness probe failed: Get \"[pod health endpoint]\": context deadline exceeded (Client.Timeout exceeded while awaiting headers)"
+    },
+    {
+      "pod": "burst-tuned6-7b9784d965-kqqnv",
+      "first": "2026-12-04T16:55:15Z",
+      "last": "2026-12-04T16:56:15Z",
+      "count": 9,
+      "reason": "Readiness probe failed: Get \"[pod health endpoint]\": context deadline exceeded (Client.Timeout exceeded while awaiting headers)"
+    },
+    {
+      "pod": "burst-tuned6-7b9784d965-t99hc",
+      "first": "2026-12-04T16:55:20Z",
+      "last": "2026-12-04T16:56:47Z",
+      "count": 19,
+      "reason": "Readiness probe failed: Get \"[pod health endpoint]\": context deadline exceeded (Client.Timeout exceeded while awaiting headers)"
+    },
+    {
+      "pod": "burst-tuned6-7b9784d965-xd2vd",
+      "first": "2026-12-04T16:55:16Z",
+      "last": "2026-12-04T16:56:28Z",
+      "count": 15,
+      "reason": "Readiness probe failed: Get \"[pod health endpoint]\": context deadline exceeded (Client.Timeout exceeded while awaiting headers)"
+    }
+  ],
+  "log_marker_occurrences": {
+    "Connection is not available": 0,
+    "CannotCreateTransactionException": 0,
+    "OutOfMemoryError": 0,
+    "deadlock detected": 0,
+    "Receipt publishing failed": 0
+  }
+}

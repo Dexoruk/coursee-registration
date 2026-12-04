@@ -21,11 +21,15 @@ def summarize(directory):
     initial = json.loads((directory / 'initial.json').read_text())
     assert initial['initial_seats'] == initial['seats_left'] == 41965
     assert initial['confirmed'] == initial['committed_batches'] == 0
+    assert db['inconsistent_sections'] == 0
+    assert db['confirmed'] + db['seats_left'] == initial['initial_seats']
     page_ok = [r for r in rows if r.get('page_ok')]
     submitted = [r for r in rows if 'add_at' in r]
     observed = [r for r in submitted if 'outcomes' in r]
     assert len(page_ok) == len(submitted)
     counts = collections.Counter(o for r in observed for o in r['outcomes'])
+    assert counts['ADDED'] <= db['confirmed']
+    assert len(observed) <= db['committed_batches'] <= len(submitted)
     replicas = list(csv.DictReader((directory / 'replicas.csv').open()))
     starting_pods = int(replicas[0]['desired'])
     assert int(replicas[0]['ready']) == starting_pods
@@ -45,6 +49,7 @@ def summarize(directory):
         'first_minute_batches_sent':sum(0 <= r['add_at'] < 60000 for r in submitted),
         'choices_sent':sum(r['choices'] for r in submitted),
         'batches_observed':len(observed),
+        'students_observing_only_rejections':len(observed) - len(with_seat),
         'add_failures':len(submitted)-len(observed),
         'first_minute_batches_observed':sum(r['completed_at']<60000 for r in observed),
         'outcomes_observed':dict(counts),
@@ -65,5 +70,6 @@ def summarize(directory):
 
 if __name__ == '__main__':
     root=Path(sys.argv[1])
-    result={mode:summarize(root/mode) for mode in ['fixed','hpa','warm6']}
+    modes = ['fixed', 'hpa', 'warm6', 'grace6', 'tuned6']
+    result = {mode: summarize(root / mode) for mode in modes}
     (root/'summary.json').write_text(json.dumps(result,indent=2)+'\n')

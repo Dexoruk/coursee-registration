@@ -1,0 +1,917 @@
+[
+ {
+  "at": "2026-12-04T16:41:02.536668+00:00",
+  "sessions": {
+   "idle/ClientRead/idle": 46
+  }
+ },
+ {
+  "at": "2026-12-04T16:41:04.540273+00:00",
+  "sessions": {
+   "idle/ClientRead/idle": 46
+  }
+ },
+ {
+  "at": "2026-12-04T16:41:06.542944+00:00",
+  "sessions": {
+   "idle/ClientRead/idle": 46
+  }
+ },
+ {
+  "at": "2026-12-04T16:41:08.545542+00:00",
+  "sessions": {
+   "idle/ClientRead/idle": 46
+  }
+ },
+ {
+  "at": "2026-12-04T16:41:10.547249+00:00",
+  "sessions": {
+   "idle/ClientRead/idle": 46
+  }
+ },
+ {
+  "at": "2026-12-04T16:41:12.548759+00:00",
+  "sessions": {
+   "idle/ClientRead/idle": 46
+  }
+ },
+ {
+  "at": "2026-12-04T16:41:14.551385+00:00",
+  "sessions": {
+   "idle/ClientRead/idle": 46
+  }
+ },
+ {
+  "at": "2026-12-04T16:41:16.554009+00:00",
+  "sessions": {
+   "idle/ClientRead/idle": 46
+  }
+ },
+ {
+  "at": "2026-12-04T16:41:18.55666+00:00",
+  "sessions": {
+   "idle/ClientRead/idle": 46
+  }
+ },
+ {
+  "at": "2026-12-04T16:41:20.559281+00:00",
+  "sessions": {
+   "idle/ClientRead/idle": 46
+  }
+ },
+ {
+  "at": "2026-12-04T16:41:22.561909+00:00",
+  "sessions": {
+   "idle/ClientRead/idle": 46
+  }
+ },
+ {
+  "at": "2026-12-04T16:41:24.564537+00:00",
+  "sessions": {
+   "idle/ClientRead/idle": 46
+  }
+ },
+ {
+  "at": "2026-12-04T16:41:26.56715+00:00",
+  "sessions": {
+   "idle/ClientRead/idle": 46
+  }
+ },
+ {
+  "at": "2026-12-04T16:41:28.569886+00:00",
+  "sessions": {
+   "idle/ClientRead/idle": 46
+  }
+ },
+ {
+  "at": "2026-12-04T16:41:30.572521+00:00",
+  "sessions": {
+   "idle/ClientRead/idle": 46
+  }
+ },
+ {
+  "at": "2026-12-04T16:41:32.575181+00:00",
+  "sessions": {
+   "idle/ClientRead/idle": 46
+  }
+ },
+ {
+  "at": "2026-12-04T16:41:34.577815+00:00",
+  "sessions": {
+   "idle/ClientRead/idle": 46
+  }
+ },
+ {
+  "at": "2026-12-04T16:41:36.580453+00:00",
+  "sessions": {
+   "idle/ClientRead/idle": 46
+  }
+ },
+ {
+  "at": "2026-12-04T16:41:38.583068+00:00",
+  "sessions": {
+   "idle/ClientRead/idle": 46
+  }
+ },
+ {
+  "at": "2026-12-04T16:41:40.585772+00:00",
+  "sessions": {
+   "idle/ClientRead/idle": 46
+  }
+ },
+ {
+  "at": "2026-12-04T16:41:42.588398+00:00",
+  "sessions": {
+   "idle/ClientRead/idle": 46
+  }
+ },
+ {
+  "at": "2026-12-04T16:41:44.590334+00:00",
+  "sessions": {
+   "idle/ClientRead/idle": 46
+  }
+ },
+ {
+  "at": "2026-12-04T16:41:46.592953+00:00",
+  "sessions": {
+   "idle/ClientRead/idle": 46
+  }
+ },
+ {
+  "at": "2026-12-04T16:41:48.595182+00:00",
+  "sessions": {
+   "idle/ClientRead/idle": 46
+  }
+ },
+ {
+  "at": "2026-12-04T16:41:50.5978+00:00",
+  "sessions": {
+   "idle/ClientRead/idle": 46
+  }
+ },
+ {
+  "at": "2026-12-04T16:41:52.599546+00:00",
+  "sessions": {
+   "idle/ClientRead/idle": 46
+  }
+ },
+ {
+  "at": "2026-12-04T16:41:54.60224+00:00",
+  "sessions": {
+   "idle/ClientRead/idle": 46
+  }
+ },
+ {
+  "at": "2026-12-04T16:41:56.603231+00:00",
+  "sessions": {
+   "idle in transaction/ClientRead/idle": 20,
+   "idle/ClientRead/idle": 28
+  }
+ },
+ {
+  "at": "2026-12-04T16:41:58.604134+00:00",
+  "sessions": {
+   "idle in transaction/ClientRead/idle": 23,
+   "idle in transaction/cpu-or-runnable/idle": 1,
+   "idle/ClientRead/idle": 24
+  }
+ },
+ {
+  "at": "2026-12-04T16:42:00.610096+00:00",
+  "sessions": {
+   "active/transactionid/row-lock": 2,
+   "active/tuple/row-lock": 14,
+   "idle in transaction/ClientRead/idle": 19,
+   "idle/ClientRead/idle": 13
+  }
+ },
+ {
+  "at": "2026-12-04T16:42:02.611303+00:00",
+  "sessions": {
+   "active/transactionid/row-lock": 5,
+   "active/tuple/row-lock": 21,
+   "idle in transaction/ClientRead/idle": 20,
+   "idle/ClientRead/idle": 2
+  }
+ },
+ {
+  "at": "2026-12-04T16:42:04.614099+00:00",
+  "sessions": {
+   "active/WALSync/other": 1,
+   "active/transactionid/row-lock": 1,
+   "active/tuple/row-lock": 34,
+   "idle in transaction/ClientRead/idle": 11,
+   "idle/ClientRead/idle": 1
+  }
+ },
+ {
+  "at": "2026-12-04T16:42:06.615531+00:00",
+  "sessions": {
+   "active/cpu-or-runnable/receipts": 1,
+   "active/transactionid/row-lock": 1,
+   "active/tuple/row-lock": 37,
+   "idle in transaction/ClientRead/idle": 6,
+   "idle in transaction/cpu-or-runnable/idle": 1,
+   "idle/ClientRead/idle": 2
+  }
+ },
+ {
+  "at": "2026-12-04T16:42:08.618505+00:00",
+  "sessions": {
+   "active/cpu-or-runnable/sections": 1,
+   "active/transactionid/row-lock": 1,
+   "active/tuple/row-lock": 35,
+   "idle in transaction/ClientRead/idle": 7,
+   "idle in transaction/cpu-or-runnable/idle": 2,
+   "idle/ClientRead/idle": 2
+  }
+ },
+ {
+  "at": "2026-12-04T16:42:10.619545+00:00",
+  "sessions": {
+   "active/transactionid/row-lock": 1,
+   "active/tuple/row-lock": 42,
+   "idle in transaction/ClientRead/idle": 3,
+   "idle in transaction/cpu-or-runnable/idle": 1,
+   "idle/ClientRead/idle": 1
+  }
+ },
+ {
+  "at": "2026-12-04T16:42:12.62265+00:00",
+  "sessions": {
+   "active/ClientRead/other": 1,
+   "active/ClientRead/sections": 1,
+   "active/transactionid/row-lock": 2,
+   "active/tuple/row-lock": 33,
+   "idle in transaction/ClientRead/idle": 9,
+   "idle/ClientRead/idle": 2
+  }
+ },
+ {
+  "at": "2026-12-04T16:42:14.625863+00:00",
+  "sessions": {
+   "active/WALWrite/other": 1,
+   "active/cpu-or-runnable/other": 1,
+   "active/transactionid/row-lock": 1,
+   "active/tuple/row-lock": 35,
+   "idle in transaction/ClientRead/idle": 5,
+   "idle/ClientRead/idle": 4,
+   "idle/cpu-or-runnable/idle": 1
+  }
+ },
+ {
+  "at": "2026-12-04T16:42:16.627538+00:00",
+  "sessions": {
+   "active/WALSync/other": 1,
+   "active/WALWrite/other": 1,
+   "active/transactionid/row-lock": 1,
+   "active/tuple/row-lock": 34,
+   "idle in transaction/ClientRead/idle": 8,
+   "idle/ClientRead/idle": 3
+  }
+ },
+ {
+  "at": "2026-12-04T16:42:18.630548+00:00",
+  "sessions": {
+   "active/WALWrite/other": 1,
+   "active/cpu-or-runnable/registrations": 1,
+   "active/transactionid/row-lock": 1,
+   "active/tuple/row-lock": 34,
+   "idle in transaction/ClientRead/idle": 9,
+   "idle/ClientRead/idle": 1,
+   "idle/cpu-or-runnable/idle": 1
+  }
+ },
+ {
+  "at": "2026-12-04T16:42:20.631764+00:00",
+  "sessions": {
+   "active/ClientRead/row-lock": 1,
+   "active/WALSync/other": 2,
+   "active/transactionid/row-lock": 1,
+   "active/tuple/row-lock": 36,
+   "idle in transaction/ClientRead/idle": 4,
+   "idle/ClientRead/idle": 4
+  }
+ },
+ {
+  "at": "2026-12-04T16:42:22.634763+00:00",
+  "sessions": {
+   "active/ClientRead/web-session": 1,
+   "active/transactionid/row-lock": 2,
+   "active/tuple/row-lock": 32,
+   "idle in transaction/ClientRead/idle": 8,
+   "idle/ClientRead/idle": 4,
+   "idle/cpu-or-runnable/idle": 1
+  }
+ },
+ {
+  "at": "2026-12-04T16:42:24.637842+00:00",
+  "sessions": {
+   "active/ClientRead/other": 1,
+   "active/WALSync/other": 1,
+   "active/transactionid/row-lock": 2,
+   "active/tuple/row-lock": 28,
+   "idle in transaction/ClientRead/idle": 12,
+   "idle/ClientRead/idle": 4
+  }
+ },
+ {
+  "at": "2026-12-04T16:42:26.640151+00:00",
+  "sessions": {
+   "active/cpu-or-runnable/receipts": 1,
+   "active/cpu-or-runnable/sections": 1,
+   "active/transactionid/row-lock": 1,
+   "active/tuple/row-lock": 34,
+   "idle in transaction/ClientRead/idle": 4,
+   "idle/ClientRead/idle": 7
+  }
+ },
+ {
+  "at": "2026-12-04T16:42:28.643179+00:00",
+  "sessions": {
+   "active/transactionid/row-lock": 1,
+   "active/tuple/row-lock": 35,
+   "idle in transaction/ClientRead/idle": 8,
+   "idle/ClientRead/idle": 4
+  }
+ },
+ {
+  "at": "2026-12-04T16:42:30.646412+00:00",
+  "sessions": {
+   "active/cpu-or-runnable/sections": 1,
+   "active/transactionid/row-lock": 1,
+   "active/tuple/row-lock": 34,
+   "idle in transaction/ClientRead/idle": 8,
+   "idle/ClientRead/idle": 3,
+   "idle/cpu-or-runnable/idle": 1
+  }
+ },
+ {
+  "at": "2026-12-04T16:42:32.647605+00:00",
+  "sessions": {
+   "active/cpu-or-runnable/sections": 1,
+   "active/transactionid/row-lock": 1,
+   "active/tuple/row-lock": 33,
+   "idle in transaction/ClientRead/idle": 9,
+   "idle in transaction/cpu-or-runnable/idle": 1,
+   "idle/ClientRead/idle": 3
+  }
+ },
+ {
+  "at": "2026-12-04T16:42:34.650688+00:00",
+  "sessions": {
+   "active/cpu-or-runnable/sections": 1,
+   "active/transactionid/row-lock": 1,
+   "active/tuple/row-lock": 39,
+   "idle in transaction/ClientRead/idle": 6,
+   "idle/ClientRead/idle": 1
+  }
+ },
+ {
+  "at": "2026-12-04T16:42:36.653107+00:00",
+  "sessions": {
+   "active/ClientRead/registrations": 1,
+   "active/cpu-or-runnable/row-lock": 1,
+   "active/transactionid/row-lock": 1,
+   "active/tuple/row-lock": 40,
+   "idle in transaction/ClientRead/idle": 5
+  }
+ },
+ {
+  "at": "2026-12-04T16:42:38.655604+00:00",
+  "sessions": {
+   "active/WALSync/other": 1,
+   "active/transactionid/row-lock": 1,
+   "active/tuple/row-lock": 37,
+   "idle in transaction/ClientRead/idle": 6,
+   "idle in transaction/cpu-or-runnable/idle": 1,
+   "idle/ClientRead/idle": 2
+  }
+ },
+ {
+  "at": "2026-12-04T16:42:40.658469+00:00",
+  "sessions": {
+   "active/transactionid/row-lock": 1,
+   "active/tuple/row-lock": 38,
+   "idle in transaction/ClientRead/idle": 7,
+   "idle/ClientRead/idle": 2
+  }
+ },
+ {
+  "at": "2026-12-04T16:42:42.661119+00:00",
+  "sessions": {
+   "active/WALSync/other": 1,
+   "active/cpu-or-runnable/registrations": 1,
+   "active/transactionid/row-lock": 1,
+   "active/tuple/row-lock": 37,
+   "idle in transaction/ClientRead/idle": 4,
+   "idle in transaction/cpu-or-runnable/idle": 1,
+   "idle/ClientRead/idle": 3
+  }
+ },
+ {
+  "at": "2026-12-04T16:42:44.663697+00:00",
+  "sessions": {
+   "active/ClientRead/web-session": 1,
+   "active/WALSync/other": 1,
+   "active/WALWrite/other": 1,
+   "active/cpu-or-runnable/registrations": 1,
+   "active/transactionid/row-lock": 1,
+   "active/tuple/row-lock": 37,
+   "idle in transaction/ClientRead/idle": 3,
+   "idle/ClientRead/idle": 3
+  }
+ },
+ {
+  "at": "2026-12-04T16:42:46.666004+00:00",
+  "sessions": {
+   "active/WALSync/other": 1,
+   "active/WALWrite/other": 1,
+   "active/transactionid/row-lock": 1,
+   "active/tuple/row-lock": 39,
+   "idle in transaction/ClientRead/idle": 2,
+   "idle/ClientRead/idle": 3,
+   "idle/cpu-or-runnable/idle": 1
+  }
+ },
+ {
+  "at": "2026-12-04T16:42:48.667784+00:00",
+  "sessions": {
+   "active/cpu-or-runnable/sections": 1,
+   "active/transactionid/row-lock": 1,
+   "active/tuple/row-lock": 41,
+   "idle in transaction/ClientRead/idle": 4,
+   "idle/ClientRead/idle": 1
+  }
+ },
+ {
+  "at": "2026-12-04T16:42:50.670821+00:00",
+  "sessions": {
+   "active/WALSync/other": 1,
+   "active/transactionid/row-lock": 2,
+   "active/tuple/row-lock": 40,
+   "idle in transaction/ClientRead/idle": 4,
+   "idle/ClientRead/idle": 1
+  }
+ },
+ {
+  "at": "2026-12-04T16:42:52.673657+00:00",
+  "sessions": {
+   "active/transactionid/row-lock": 1,
+   "active/tuple/row-lock": 37,
+   "idle in transaction/ClientRead/idle": 8,
+   "idle in transaction/cpu-or-runnable/idle": 1,
+   "idle/ClientRead/idle": 1
+  }
+ },
+ {
+  "at": "2026-12-04T16:42:54.676383+00:00",
+  "sessions": {
+   "active/ClientRead/sections": 1,
+   "active/WALSync/other": 1,
+   "active/transactionid/row-lock": 2,
+   "active/tuple/row-lock": 36,
+   "idle in transaction/ClientRead/idle": 5,
+   "idle/ClientRead/idle": 3
+  }
+ },
+ {
+  "at": "2026-12-04T16:42:56.679276+00:00",
+  "sessions": {
+   "active/ClientRead/sections": 1,
+   "active/cpu-or-runnable/web-session": 1,
+   "active/transactionid/row-lock": 1,
+   "active/tuple/row-lock": 37,
+   "idle in transaction/ClientRead/idle": 5,
+   "idle/ClientRead/idle": 3
+  }
+ },
+ {
+  "at": "2026-12-04T16:42:58.682453+00:00",
+  "sessions": {
+   "active/transactionid/row-lock": 1,
+   "active/tuple/row-lock": 38,
+   "idle in transaction/ClientRead/idle": 6,
+   "idle/ClientRead/idle": 2,
+   "idle/cpu-or-runnable/idle": 1
+  }
+ },
+ {
+  "at": "2026-12-04T16:43:00.68357+00:00",
+  "sessions": {
+   "active/ClientRead/registrations": 1,
+   "active/transactionid/row-lock": 1,
+   "active/tuple/row-lock": 33,
+   "idle in transaction/ClientRead/idle": 8,
+   "idle in transaction/cpu-or-runnable/idle": 1,
+   "idle/ClientRead/idle": 4
+  }
+ },
+ {
+  "at": "2026-12-04T16:43:02.68657+00:00",
+  "sessions": {
+   "active/WALSync/other": 1,
+   "active/WALWrite/other": 1,
+   "active/transactionid/row-lock": 2,
+   "active/tuple/row-lock": 37,
+   "idle in transaction/ClientRead/idle": 4,
+   "idle in transaction/cpu-or-runnable/idle": 2,
+   "idle/ClientRead/idle": 1
+  }
+ },
+ {
+  "at": "2026-12-04T16:43:04.687605+00:00",
+  "sessions": {
+   "active/WALSync/other": 1,
+   "active/cpu-or-runnable/registrations": 1,
+   "active/transactionid/row-lock": 1,
+   "active/tuple/row-lock": 36,
+   "idle in transaction/ClientRead/idle": 4,
+   "idle in transaction/cpu-or-runnable/idle": 2,
+   "idle/ClientRead/idle": 3
+  }
+ },
+ {
+  "at": "2026-12-04T16:43:06.691389+00:00",
+  "sessions": {
+   "active/ClientRead/registrations": 1,
+   "active/transactionid/row-lock": 1,
+   "active/tuple/row-lock": 37,
+   "idle in transaction/ClientRead/idle": 6,
+   "idle/ClientRead/idle": 3
+  }
+ },
+ {
+  "at": "2026-12-04T16:43:08.694195+00:00",
+  "sessions": {
+   "active/transactionid/row-lock": 1,
+   "active/tuple/row-lock": 36,
+   "idle in transaction/ClientRead/idle": 4,
+   "idle/ClientRead/idle": 6,
+   "idle/cpu-or-runnable/idle": 1
+  }
+ },
+ {
+  "at": "2026-12-04T16:43:10.695688+00:00",
+  "sessions": {
+   "active/ClientRead/other": 2,
+   "active/WALSync/other": 1,
+   "active/transactionid/row-lock": 1,
+   "active/tuple/row-lock": 33,
+   "idle in transaction/ClientRead/idle": 8,
+   "idle/ClientRead/idle": 3
+  }
+ },
+ {
+  "at": "2026-12-04T16:43:12.698762+00:00",
+  "sessions": {
+   "active/ClientRead/registrations": 1,
+   "active/transactionid/row-lock": 2,
+   "active/tuple/row-lock": 36,
+   "idle in transaction/ClientRead/idle": 5,
+   "idle/ClientRead/idle": 4
+  }
+ },
+ {
+  "at": "2026-12-04T16:43:14.701655+00:00",
+  "sessions": {
+   "active/WALSync/other": 1,
+   "active/cpu-or-runnable/other": 1,
+   "active/cpu-or-runnable/web-session": 1,
+   "active/transactionid/row-lock": 1,
+   "active/tuple/row-lock": 34,
+   "idle in transaction/ClientRead/idle": 7,
+   "idle/ClientRead/idle": 3
+  }
+ },
+ {
+  "at": "2026-12-04T16:43:16.704633+00:00",
+  "sessions": {
+   "active/cpu-or-runnable/registrations": 1,
+   "active/cpu-or-runnable/sections": 1,
+   "active/transactionid/row-lock": 1,
+   "active/tuple/row-lock": 37,
+   "idle in transaction/ClientRead/idle": 6,
+   "idle/ClientRead/idle": 2
+  }
+ },
+ {
+  "at": "2026-12-04T16:43:18.707564+00:00",
+  "sessions": {
+   "active/cpu-or-runnable/other": 1,
+   "active/transactionid/row-lock": 1,
+   "active/tuple/row-lock": 34,
+   "idle in transaction/ClientRead/idle": 7,
+   "idle in transaction/cpu-or-runnable/idle": 1,
+   "idle/ClientRead/idle": 2,
+   "idle/cpu-or-runnable/idle": 2
+  }
+ },
+ {
+  "at": "2026-12-04T16:43:20.710613+00:00",
+  "sessions": {
+   "active/ClientRead/registrations": 1,
+   "active/transactionid/row-lock": 1,
+   "active/tuple/row-lock": 39,
+   "idle in transaction/ClientRead/idle": 5,
+   "idle in transaction/cpu-or-runnable/idle": 1,
+   "idle/cpu-or-runnable/idle": 1
+  }
+ },
+ {
+  "at": "2026-12-04T16:43:22.711773+00:00",
+  "sessions": {
+   "active/transactionid/row-lock": 1,
+   "active/tuple/row-lock": 38,
+   "idle in transaction/ClientRead/idle": 8,
+   "idle/cpu-or-runnable/idle": 1
+  }
+ },
+ {
+  "at": "2026-12-04T16:43:24.715316+00:00",
+  "sessions": {
+   "active/ClientRead/other": 1,
+   "active/transactionid/row-lock": 2,
+   "active/tuple/row-lock": 38,
+   "idle in transaction/ClientRead/idle": 7
+  }
+ },
+ {
+  "at": "2026-12-04T16:43:26.71873+00:00",
+  "sessions": {
+   "active/ClientRead/web-session": 1,
+   "active/WALSync/other": 1,
+   "active/cpu-or-runnable/other": 1,
+   "active/transactionid/row-lock": 1,
+   "active/tuple/row-lock": 36,
+   "idle in transaction/ClientRead/idle": 6,
+   "idle/ClientRead/idle": 2
+  }
+ },
+ {
+  "at": "2026-12-04T16:43:28.799945+00:00",
+  "sessions": {
+   "active/transactionid/row-lock": 1,
+   "active/tuple/row-lock": 38,
+   "idle in transaction/ClientRead/idle": 8,
+   "idle/ClientRead/idle": 1
+  }
+ },
+ {
+  "at": "2026-12-04T16:43:30.800908+00:00",
+  "sessions": {
+   "active/transactionid/row-lock": 1,
+   "active/tuple/row-lock": 39,
+   "idle in transaction/ClientRead/idle": 5,
+   "idle in transaction/cpu-or-runnable/idle": 1,
+   "idle/ClientRead/idle": 2
+  }
+ },
+ {
+  "at": "2026-12-04T16:43:32.803533+00:00",
+  "sessions": {
+   "active/transactionid/row-lock": 1,
+   "active/tuple/row-lock": 38,
+   "idle in transaction/ClientRead/idle": 6,
+   "idle in transaction/cpu-or-runnable/idle": 1,
+   "idle/ClientRead/idle": 2
+  }
+ },
+ {
+  "at": "2026-12-04T16:43:34.806608+00:00",
+  "sessions": {
+   "active/ClientRead/sections": 1,
+   "active/transactionid/row-lock": 1,
+   "active/tuple/row-lock": 37,
+   "idle in transaction/ClientRead/idle": 7,
+   "idle in transaction/cpu-or-runnable/idle": 2
+  }
+ },
+ {
+  "at": "2026-12-04T16:43:36.80758+00:00",
+  "sessions": {
+   "active/WALSync/other": 1,
+   "active/cpu-or-runnable/registrations": 1,
+   "active/transactionid/row-lock": 1,
+   "active/tuple/row-lock": 38,
+   "idle in transaction/ClientRead/idle": 4,
+   "idle in transaction/cpu-or-runnable/idle": 1,
+   "idle/ClientRead/idle": 2
+  }
+ },
+ {
+  "at": "2026-12-04T16:43:38.81061+00:00",
+  "sessions": {
+   "active/WALSync/other": 1,
+   "active/cpu-or-runnable/sections": 1,
+   "active/transactionid/row-lock": 1,
+   "active/tuple/row-lock": 37,
+   "idle in transaction/ClientRead/idle": 8
+  }
+ },
+ {
+  "at": "2026-12-04T16:43:40.811733+00:00",
+  "sessions": {
+   "active/ClientRead/receipts": 1,
+   "active/WALSync/other": 1,
+   "active/transactionid/row-lock": 1,
+   "active/tuple/row-lock": 40,
+   "idle in transaction/ClientRead/idle": 4,
+   "idle/ClientRead/idle": 1
+  }
+ },
+ {
+  "at": "2026-12-04T16:43:42.81456+00:00",
+  "sessions": {
+   "active/transactionid/row-lock": 1,
+   "active/tuple/row-lock": 39,
+   "idle in transaction/ClientRead/idle": 8
+  }
+ },
+ {
+  "at": "2026-12-04T16:43:44.815928+00:00",
+  "sessions": {
+   "active/cpu-or-runnable/other": 1,
+   "active/transactionid/row-lock": 1,
+   "active/tuple/row-lock": 42,
+   "idle in transaction/ClientRead/idle": 4
+  }
+ },
+ {
+  "at": "2026-12-04T16:43:46.818828+00:00",
+  "sessions": {
+   "active/transactionid/row-lock": 1,
+   "active/tuple/row-lock": 39,
+   "idle in transaction/ClientRead/idle": 7,
+   "idle/ClientRead/idle": 1
+  }
+ },
+ {
+  "at": "2026-12-04T16:43:48.821987+00:00",
+  "sessions": {
+   "active/ClientRead/registrations": 1,
+   "active/transactionid/row-lock": 1,
+   "active/tuple/row-lock": 41,
+   "idle in transaction/ClientRead/idle": 5
+  }
+ },
+ {
+  "at": "2026-12-04T16:43:50.823585+00:00",
+  "sessions": {
+   "active/transactionid/row-lock": 1,
+   "active/tuple/row-lock": 39,
+   "idle in transaction/ClientRead/idle": 7,
+   "idle/cpu-or-runnable/idle": 1
+  }
+ },
+ {
+  "at": "2026-12-04T16:43:52.824984+00:00",
+  "sessions": {
+   "active/transactionid/row-lock": 1,
+   "active/tuple/row-lock": 40,
+   "idle in transaction/ClientRead/idle": 6,
+   "idle in transaction/cpu-or-runnable/idle": 1
+  }
+ },
+ {
+  "at": "2026-12-04T16:43:54.827517+00:00",
+  "sessions": {
+   "active/cpu-or-runnable/registrations": 1,
+   "active/cpu-or-runnable/row-lock": 1,
+   "active/transactionid/row-lock": 1,
+   "active/tuple/row-lock": 38,
+   "idle in transaction/ClientRead/idle": 6,
+   "idle in transaction/cpu-or-runnable/idle": 1
+  }
+ },
+ {
+  "at": "2026-12-04T16:43:56.830546+00:00",
+  "sessions": {
+   "active/ClientRead/row-lock": 1,
+   "active/WALSync/other": 1,
+   "active/WALWrite/other": 1,
+   "active/transactionid/row-lock": 1,
+   "active/tuple/row-lock": 39,
+   "idle in transaction/ClientRead/idle": 4,
+   "idle/ClientRead/idle": 1
+  }
+ },
+ {
+  "at": "2026-12-04T16:43:58.831703+00:00",
+  "sessions": {
+   "active/transactionid/row-lock": 1,
+   "active/tuple/row-lock": 42,
+   "idle in transaction/ClientRead/idle": 3,
+   "idle in transaction/cpu-or-runnable/idle": 1,
+   "idle/ClientRead/idle": 1
+  }
+ },
+ {
+  "at": "2026-12-04T16:44:00.834864+00:00",
+  "sessions": {
+   "active/ClientRead/registrations": 1,
+   "active/transactionid/row-lock": 1,
+   "active/tuple/row-lock": 40,
+   "idle in transaction/ClientRead/idle": 6
+  }
+ },
+ {
+  "at": "2026-12-04T16:44:02.8377+00:00",
+  "sessions": {
+   "active/transactionid/row-lock": 1,
+   "active/tuple/row-lock": 40,
+   "idle in transaction/ClientRead/idle": 5,
+   "idle/ClientRead/idle": 2
+  }
+ },
+ {
+  "at": "2026-12-04T16:44:04.840695+00:00",
+  "sessions": {
+   "active/WALSync/other": 1,
+   "active/cpu-or-runnable/registrations": 1,
+   "active/transactionid/row-lock": 2,
+   "active/tuple/row-lock": 37,
+   "idle in transaction/ClientRead/idle": 6,
+   "idle in transaction/cpu-or-runnable/idle": 1
+  }
+ },
+ {
+  "at": "2026-12-04T16:44:06.843716+00:00",
+  "sessions": {
+   "active/WALWrite/other": 1,
+   "active/transactionid/row-lock": 2,
+   "active/tuple/row-lock": 39,
+   "idle in transaction/ClientRead/idle": 6
+  }
+ },
+ {
+  "at": "2026-12-04T16:44:08.846524+00:00",
+  "sessions": {
+   "active/cpu-or-runnable/sections": 1,
+   "active/transactionid/row-lock": 1,
+   "active/tuple/row-lock": 40,
+   "idle in transaction/ClientRead/idle": 4,
+   "idle/ClientRead/idle": 2
+  }
+ },
+ {
+  "at": "2026-12-04T16:44:10.847617+00:00",
+  "sessions": {
+   "active/cpu-or-runnable/sections": 1,
+   "active/transactionid/row-lock": 1,
+   "active/tuple/row-lock": 40,
+   "idle in transaction/ClientRead/idle": 4,
+   "idle in transaction/cpu-or-runnable/idle": 1,
+   "idle/ClientRead/idle": 1
+  }
+ },
+ {
+  "at": "2026-12-04T16:44:12.850691+00:00",
+  "sessions": {
+   "active/transactionid/row-lock": 1,
+   "active/tuple/row-lock": 41,
+   "idle in transaction/ClientRead/idle": 4,
+   "idle in transaction/cpu-or-runnable/idle": 1,
+   "idle/ClientRead/idle": 1
+  }
+ },
+ {
+  "at": "2026-12-04T16:44:14.853739+00:00",
+  "sessions": {
+   "active/transactionid/row-lock": 1,
+   "active/tuple/row-lock": 41,
+   "idle in transaction/ClientRead/idle": 5,
+   "idle/cpu-or-runnable/idle": 1
+  }
+ },
+ {
+  "at": "2026-12-04T16:44:16.855608+00:00",
+  "sessions": {
+   "active/transactionid/row-lock": 3,
+   "active/tuple/row-lock": 38,
+   "idle in transaction/ClientRead/idle": 4,
+   "idle in transaction/cpu-or-runnable/idle": 1,
+   "idle/ClientRead/idle": 2
+  }
+ },
+ {
+  "at": "2026-12-04T16:44:18.85867+00:00",
+  "sessions": {
+   "active/ClientRead/sections": 1,
+   "active/cpu-or-runnable/registrations": 1,
+   "active/transactionid/row-lock": 1,
+   "active/tuple/row-lock": 38,
+   "idle in transaction/ClientRead/idle": 6,
+   "idle in transaction/cpu-or-runnable/idle": 1
+  }
+ },
+ {
+  "at": "2026-12-04T16:44:20.861663+00:00",
+  "sessions": {
+   "active/transactionid/row-lock": 1,
+   "active/tuple/row-lock": 44,
+   "idle in transaction/ClientRead/idle": 2,
+   "idle in transaction/cpu-or-runnable/idle": 1
+  }
+ }
+]

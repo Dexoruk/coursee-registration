@@ -1,5 +1,7 @@
 # Registration opening on GKE
 
+[Opening bottleneck and follow-up results](tuning.md) · [Five-run presentation chart](tuning.pdf)
+
 Ten thousand students who had already signed in tried to open Course List Preparation over 60 seconds. A student who reached the page waited 1–6 seconds and submitted four or five choices in one batch. All three trials used the same preferences, 1,200 sections and 41,965 available seats. We kept the same application image, database and receipt pipeline.
 
 [Presentation chart (PDF)](comparison.pdf) · [PNG](comparison.png) · [Method](method.md)
