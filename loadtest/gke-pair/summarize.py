@@ -33,6 +33,24 @@ def summarize(directory):
     replicas = list(csv.DictReader((directory / 'replicas.csv').open()))
     starting_pods = int(replicas[0]['desired'])
     assert int(replicas[0]['ready']) == starting_pods
+    if directory.name in {"zone2", "zonehpa", "zone6"}:
+        target = "us-central1-a"
+        metadata = json.loads((directory / "deployment.json").read_text())
+        assert metadata["database_zone"] == target
+        for key in ("app_selector", "client_selector"):
+            assert metadata[key]["topology.kubernetes.io/zone"] == target
+        observed_pods = json.loads((directory / "placement.json").read_text()).values()
+        assert all(p["zone"] == target for p in observed_pods)
+        assert sum(p["role"] == "client" and p["initial"] for p in observed_pods) == 4
+        assert sum(p["role"] == "app" and p["initial"] for p in observed_pods) == starting_pods
+        assert starting_pods == (6 if directory.name == "zone6" else 2)
+        assert all(int(r["desired"]) == starting_pods for r in replicas if float(r["seconds_from_open"]) <= 0)
+        if directory.name == "zonehpa":
+            assert metadata["hpa"]["minReplicas"] == 2 and metadata["hpa"]["maxReplicas"] == 6
+            assert all(2 <= int(r["desired"]) <= 6 for r in replicas)
+        else:
+            assert all(int(r["desired"]) == starting_pods for r in replicas)
+
     def first_scaled(field):
         return next((float(r['seconds_from_open']) for r in replicas if int(r[field]) > starting_pods), None)
     with_seat = [r for r in observed if 'ADDED' in r['outcomes']]
@@ -70,6 +88,6 @@ def summarize(directory):
 
 if __name__ == '__main__':
     root=Path(sys.argv[1])
-    modes = ['fixed', 'hpa', 'warm6', 'grace6', 'tuned6', 'tuned2', 'tunedhpa']
+    modes = ['fixed', 'hpa', 'warm6', 'grace6', 'tuned6', 'tuned2', 'tunedhpa', 'zone2', 'zonehpa', 'zone6']
     result = {mode: summarize(root / mode) for mode in modes}
     (root/'summary.json').write_text(json.dumps(result,indent=2)+'\n')

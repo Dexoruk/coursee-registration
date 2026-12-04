@@ -19,7 +19,7 @@ sys.path.insert(0, "/work")
 from quick_add import CSRF, PAGE_CSRF, choices_for
 
 mode = os.environ["BENCH_MODE"]
-if mode not in {"fixed", "hpa", "warm6", "grace6", "tuned6", "tuned2", "tunedhpa"}:
+if mode not in {"fixed", "hpa", "warm6", "grace6", "tuned6", "tuned2", "tunedhpa", "zone2", "zonehpa", "zone6"}:
     raise ValueError("Unknown course benchmark")
 host = f"http://burst-{mode}.course-registration.svc.cluster.local"
 shard = int(os.environ["JOB_COMPLETION_INDEX"])
