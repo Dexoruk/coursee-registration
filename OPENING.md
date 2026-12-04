@@ -59,6 +59,8 @@ For resource samples install `google-cloud-monitoring`, then run `python loadtes
 
 ## Measured results
 
+See [the 10,000-student GKE comparison and presentation figure](experiments/gcp-10k-2026-12-04/README.md).
+
 See [the GCP deployment and 200-student results](experiments/gcp-2026-12-04/README.md).
 
 See [the local results, chart and database checks](experiments/local-2026-12-04/README.md).

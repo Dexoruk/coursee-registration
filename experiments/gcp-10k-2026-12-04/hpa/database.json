@@ -1,0 +1,11 @@
+{
+  "schema": "dec04_tenk_hpa",
+  "sections": 1200,
+  "initial_seats": 41965,
+  "seats_left": 14969,
+  "confirmed": 26996,
+  "inconsistent_sections": 0,
+  "students_with_seat": 6542,
+  "committed_batches": 6542,
+  "outbox_pending": 15346
+}

@@ -2,6 +2,7 @@
 
 import argparse
 import csv
+import re
 from datetime import datetime
 from google.cloud import monitoring_v3 as monitoring
 
@@ -10,6 +11,7 @@ def main():
     p = argparse.ArgumentParser()
     for name in ("project", "cluster", "instance_id", "start", "end", "output"):
         p.add_argument(name)
+    p.add_argument("--pod-prefix", help="Limit application samples to pods from one deployment.")
     args = p.parse_args()
     start, end = [
         datetime.fromisoformat(x.replace("Z", "+00:00")) for x in (args.start, args.end)
@@ -21,6 +23,10 @@ def main():
         f'resource.type="k8s_container" AND resource.labels.cluster_name="{args.cluster}" '
         'AND resource.labels.namespace_name="course-registration" AND resource.labels.container_name="app"'
     )
+    if args.pod_prefix:
+        if not re.fullmatch(r"[a-z0-9-]+", args.pod_prefix):
+            p.error("Use a Kubernetes pod prefix.")
+        pods += f' AND resource.labels.pod_name = starts_with("{args.pod_prefix}")'
     vm = f'resource.type="gce_instance" AND resource.labels.instance_id="{args.instance_id}"'
     metrics = [
         (

@@ -1,0 +1,7 @@
+observed_epoch,pod,created_at,ready_at_observation,last_ready_transition_at
+1796400958,burst-hpa-6f6c7dcdb8-6zr8j,2026-12-04T16:11:21Z,True,2026-12-04T16:15:10Z
+1796400958,burst-hpa-6f6c7dcdb8-8jfjm,2026-12-04T16:14:42Z,True,2026-12-04T16:15:53Z
+1796400958,burst-hpa-6f6c7dcdb8-8kjvp,2026-12-04T16:14:42Z,True,2026-12-04T16:15:53Z
+1796400958,burst-hpa-6f6c7dcdb8-scn74,2026-12-04T16:11:21Z,True,2026-12-04T16:15:33Z
+1796400958,burst-hpa-6f6c7dcdb8-tdn8g,2026-12-04T16:14:50Z,True,2026-12-04T16:15:57Z
+1796400958,burst-hpa-6f6c7dcdb8-zmqhg,2026-12-04T16:14:50Z,True,2026-12-04T16:15:57Z

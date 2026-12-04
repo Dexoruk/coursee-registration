@@ -1,0 +1,86 @@
+{
+  "fixed": {
+    "students": 10000,
+    "first_minute_pages": 10000,
+    "last_page_sent_ms": 59995,
+    "pages_ok": 5751,
+    "page_failures": 4249,
+    "batches_sent": 5751,
+    "first_minute_batches_sent": 5097,
+    "choices_sent": 25878,
+    "batches_observed": 5751,
+    "add_failures": 0,
+    "first_minute_batches_observed": 4760,
+    "outcomes_observed": {
+      "ADDED": 23802,
+      "SECTION_FULL": 1449,
+      "CONSENT_REQUIRED": 627
+    },
+    "page_success_p95_ms": 10340,
+    "add_success_p95_ms": 17098,
+    "page_all_p95_ms": 9023,
+    "add_all_p95_ms": 17098,
+    "student_success_p95_ms": 31514,
+    "page_failure_causes": {
+      "ConnectionError": 4249
+    },
+    "add_failure_causes": {},
+    "peak_desired_pods": 2,
+    "peak_ready_pods": 2,
+    "first_scale_request_s": null,
+    "first_extra_ready_s": null,
+    "database": {
+      "schema": "dec04_tenk_fixed",
+      "sections": 1200,
+      "initial_seats": 41965,
+      "seats_left": 18163,
+      "confirmed": 23802,
+      "inconsistent_sections": 0,
+      "students_with_seat": 5751,
+      "committed_batches": 5751,
+      "outbox_pending": 16702
+    }
+  },
+  "hpa": {
+    "students": 10000,
+    "first_minute_pages": 10000,
+    "last_page_sent_ms": 59995,
+    "pages_ok": 6542,
+    "page_failures": 3458,
+    "batches_sent": 6542,
+    "first_minute_batches_sent": 5624,
+    "choices_sent": 29439,
+    "batches_observed": 6542,
+    "add_failures": 0,
+    "first_minute_batches_observed": 5177,
+    "outcomes_observed": {
+      "ADDED": 26996,
+      "SECTION_FULL": 1725,
+      "CONSENT_REQUIRED": 718
+    },
+    "page_success_p95_ms": 8029,
+    "add_success_p95_ms": 13583,
+    "page_all_p95_ms": 7622,
+    "add_all_p95_ms": 13583,
+    "student_success_p95_ms": 25523,
+    "page_failure_causes": {
+      "ConnectionError": 3458
+    },
+    "add_failure_causes": {},
+    "peak_desired_pods": 6,
+    "peak_ready_pods": 2,
+    "first_scale_request_s": 22.1,
+    "first_extra_ready_s": null,
+    "database": {
+      "schema": "dec04_tenk_hpa",
+      "sections": 1200,
+      "initial_seats": 41965,
+      "seats_left": 14969,
+      "confirmed": 26996,
+      "inconsistent_sections": 0,
+      "students_with_seat": 6542,
+      "committed_batches": 6542,
+      "outbox_pending": 15346
+    }
+  }
+}
