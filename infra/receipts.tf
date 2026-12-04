@@ -100,12 +100,13 @@ resource "google_cloudfunctions2_function" "receipts" {
   }
 
   service_config {
-    available_memory      = "512M"
-    available_cpu         = "1"
-    timeout_seconds       = 30
-    max_instance_count    = 5
-    ingress_settings      = "ALLOW_INTERNAL_ONLY"
-    service_account_email = google_service_account.function.email
+    available_memory                 = "512M"
+    available_cpu                    = "1"
+    timeout_seconds                  = 30
+    max_instance_count               = 5
+    max_instance_request_concurrency = 8
+    ingress_settings                 = "ALLOW_INTERNAL_ONLY"
+    service_account_email            = google_service_account.function.email
     environment_variables = {
       RECEIPT_BUCKET = google_storage_bucket.receipts.name
     }

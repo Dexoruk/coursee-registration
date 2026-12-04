@@ -24,7 +24,7 @@ import java.time.LocalTime;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
-@SpringBootTest
+@SpringBootTest(properties = "course.opens-at=2000-01-01T00:00:00Z")
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
 @Transactional

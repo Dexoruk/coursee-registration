@@ -5,11 +5,21 @@ import json
 import logging
 import os
 from io import BytesIO
+from threading import local
 
 import functions_framework
 from google.api_core.exceptions import PreconditionFailed
 from google.cloud import storage
 from reportlab.pdfgen.canvas import Canvas
+
+
+_worker = local()
+
+
+def receipt_bucket():
+    if not hasattr(_worker, "bucket"):
+        _worker.bucket = storage.Client().bucket(os.environ["RECEIPT_BUCKET"])
+    return _worker.bucket
 
 
 def receipt_pdf(event):
@@ -46,7 +56,7 @@ def create_receipt(cloud_event):
         return
 
     # The object key identifies the logical event. A retry cannot overwrite it.
-    blob = storage.Client().bucket(os.environ["RECEIPT_BUCKET"]).blob(
+    blob = receipt_bucket().blob(
         f"{registration_id}/{action}.pdf"
     )
     try:
