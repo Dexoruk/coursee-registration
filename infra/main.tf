@@ -109,6 +109,10 @@ resource "google_container_cluster" "course" {
   enable_autopilot    = true
   deletion_protection = false
 
+  secret_manager_config {
+    enabled = true
+  }
+
   release_channel {
     channel = "REGULAR"
   }
@@ -143,4 +147,17 @@ resource "google_service_account_iam_member" "workload_identity" {
   role               = "roles/iam.workloadIdentityUser"
   member             = "serviceAccount:${var.project_id}.svc.id.goog[${local.namespace}/${local.app_account}]"
   depends_on         = [google_container_cluster.course]
+}
+
+data "google_project" "course" {
+  project_id = var.project_id
+  depends_on = [google_project_service.api["cloudresourcemanager.googleapis.com"]]
+}
+
+resource "google_secret_manager_secret_iam_member" "application_mount" {
+  for_each   = google_secret_manager_secret.app
+  secret_id  = each.value.id
+  role       = "roles/secretmanager.secretAccessor"
+  member     = "principal://iam.googleapis.com/projects/${data.google_project.course.number}/locations/global/workloadIdentityPools/${var.project_id}.svc.id.goog/subject/ns/${local.namespace}/sa/${local.app_account}"
+  depends_on = [google_container_cluster.course]
 }

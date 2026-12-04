@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+  <head>
+    <meta charset="utf-8" />
+    <link rel="stylesheet" href="/css/portal.css" />
+    <title>Registration opening</title>
+  </head>
+  <body class="prep">
+    <main>
+      <a href="/">Main Page</a>
+      <h1>Registration opening</h1>
+      <p>Scheduled opening (UTC) <time th:text="${opensAt}"></time></p>
+      <form th:action="@{/registrar/opening}" method="post">
+        <label
+          >Open in
+          <input name="seconds" type="number" value="30" min="0" max="86400" />
+          seconds</label
+        >
+        <button>Schedule opening</button>
+      </form>
+    </main>
+  </body>
+</html>

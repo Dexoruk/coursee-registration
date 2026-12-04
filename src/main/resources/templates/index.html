@@ -1,79 +1,219 @@
-<!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org"
-      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Course Registration</title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
-</head>
-<body>
-    <nav class="navbar navbar-expand-lg navbar-dark bg-primary">
-        <div class="container">
-            <a class="navbar-brand" th:href="@{/}">Course Registration</a>
-            <div class="navbar-nav ms-auto">
-                <a class="nav-link" th:href="@{/login}" sec:authorize="!isAuthenticated()">Login</a>
-                <a class="nav-link" th:href="@{/register}" sec:authorize="!isAuthenticated()">Register</a>
-                <span class="nav-link" sec:authorize="hasRole('STUDENT')">Student View</span>
-                <span class="nav-link" sec:authorize="hasRole('REGISTRAR')">Registrar View</span>
-                <form th:action="@{/logout}" method="post" sec:authorize="isAuthenticated()">
-                    <button type="submit" class="btn btn-link nav-link">Logout</button>
-                </form>
+<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <link rel="stylesheet" href="/css/portal.css" />
+    <title>Student Portal · CMPE 48A</title>
+  </head>
+  <body class="portal">
+    <header class="bar">
+      <b>◉ &nbsp; BUIS</b><span>BOĞAZİÇİ UNIVERSITY</span
+      ><strong>CMPE 48A demo</strong
+      ><span class="navitem">Student Operations</span
+      ><a th:if="${studentId == null}" href="/login">Sign in</a
+      ><span th:if="${name}" class="who" th:text="${name}"></span>
+    </header>
+    <div class="shell">
+      <aside>
+        <div class="identity">
+          <i class="ic ic-person-circle"></i>
+          <div>
+            <b th:text="${name ?: 'Demo visitor'}"></b>
+            <div>
+              <a href="/">Home</a>
+              <form th:if="${studentId}" th:action="@{/logout}" method="post">
+                <button>Logout</button>
+              </form>
             </div>
+          </div>
         </div>
-    </nav>
-
-    <div class="container mt-5">
-        <div class="text-center">
-            <h1 class="mb-4">Welcome to Course Registration</h1>
-            <p class="lead" sec:authorize="!isAuthenticated()">Please login or register to get started.</p>
-            <p class="lead" sec:authorize="isAuthenticated()">
-                Welcome, <span sec:authentication="name">User</span>!
-            </p>
-
-            <div sec:authorize="hasRole('STUDENT')" class="mt-4">
-                <a th:href="@{/courses}" class="btn btn-primary btn-lg">Browse Courses</a>
-                <a th:href="@{/my-courses}" class="btn btn-secondary btn-lg">My Schedule</a>
-            </div>
-
-            <div sec:authorize="hasRole('REGISTRAR')" class="mt-4">
-                <a th:href="@{/registrar}" class="btn btn-primary btn-lg">Registrar Dashboard</a>
-            </div>
-
-            <div sec:authorize="!isAuthenticated()" class="mt-4">
-                <a th:href="@{/login}" class="btn btn-primary btn-lg me-2">Login</a>
-                <a th:href="@{/register}" class="btn btn-outline-primary btn-lg">Register</a>
-            </div>
+        <p class="id" th:if="${studentId}">
+          Student ID <b th:text="${studentId}"></b>
+        </p>
+        <div th:if="${studentId == null}" class="side">
+          <a href="/login">Sign in</a
+          ><a href="/register">Create demo account</a>
+          <form
+            th:if="${preview}"
+            th:action="@{/preview/student}"
+            method="post"
+          >
+            <button>Enter as demo student</button>
+          </form>
         </div>
-
-        <div class="row mt-5">
-            <div class="col-md-4">
-                <div class="card">
-                    <div class="card-body">
-                        <h5 class="card-title">For Students</h5>
-                        <p class="card-text">Browse courses, register for sections, and manage your schedule.</p>
-                    </div>
-                </div>
-            </div>
-            <div class="col-md-4">
-                <div class="card">
-                    <div class="card-body">
-                        <h5 class="card-title">For Registrars</h5>
-                        <p class="card-text">Manage courses, sections, and capacity settings.</p>
-                    </div>
-                </div>
-            </div>
-            <div class="col-md-4">
-                <div class="card">
-                    <div class="card-body">
-                        <h5 class="card-title">REST API</h5>
-                        <p class="card-text">Access the system programmatically using JWT authentication.</p>
-                    </div>
-                </div>
-            </div>
+        <div class="side" th:if="${studentId}">
+          <form
+            th:if="${preview}"
+            th:action="@{/preview/countdown}"
+            method="post"
+          >
+            <button>Start 30-second demo</button>
+          </form>
+          <span>General Settings</span><span>BUCard Dining Logs</span
+          ><span>Change Email</span>
         </div>
+      </aside>
+      <main class="dashboard">
+        <a th:if="${registrar == true}" href="/registrar/opening"
+          >Schedule registration opening</a
+        >
+        <section class="blue">
+          <h2>Academic / Courses</h2>
+          <div class="tiles">
+            <span class="tile" aria-disabled="true"
+              ><i class="ic ic-file-earmark-text" aria-hidden="true"></i
+              >Academic Records</span
+            >
+            <span class="tile" aria-disabled="true"
+              ><i class="ic ic-clipboard-check" aria-hidden="true"></i>Consent
+              Requests</span
+            >
+            <span class="tile" aria-disabled="true"
+              ><i class="ic ic-list-ol" aria-hidden="true"></i>Course List
+              Planner</span
+            >
+            <a class="tile" href="/courses"
+              ><i class="ic ic-list" aria-hidden="true"></i>Course List
+              Preparation</a
+            >
+            <a class="tile" href="/my-courses"
+              ><i class="ic ic-calendar3" aria-hidden="true"></i>Courses &amp;
+              Final Schedule</a
+            >
+            <span class="tile" aria-disabled="true"
+              ><i class="ic ic-diagram-3" aria-hidden="true"></i>Curriculum
+              Planner</span
+            >
+            <span class="tile" aria-disabled="true"
+              ><i class="ic ic-calculator" aria-hidden="true"></i>GPA
+              Calculator</span
+            >
+            <span class="tile" aria-disabled="true"
+              ><i class="ic ic-pencil-square" aria-hidden="true"></i>Grades for
+              Academic Year</span
+            >
+            <span class="tile" aria-disabled="true"
+              ><i class="ic ic-calculator" aria-hidden="true"></i>Payment
+              Calculator</span
+            >
+            <span class="tile" aria-disabled="true"
+              ><i class="ic ic-calendar-week" aria-hidden="true"></i>Request
+              Classroom for Zoom</span
+            >
+            <span class="tile" aria-disabled="true"
+              ><i class="ic ic-calculator" aria-hidden="true"></i>Summer Payment
+              Calculator</span
+            >
+          </div>
+        </section>
+        <section class="pink">
+          <h2>General</h2>
+          <div class="tiles">
+            <span class="tile" aria-disabled="true"
+              ><i class="ic ic-person-walking" aria-hidden="true"></i
+              >Application For Exmatriculation</span
+            >
+            <span class="tile" aria-disabled="true"
+              ><i class="ic ic-mortarboard" aria-hidden="true"></i>Application
+              For Graduation</span
+            >
+            <span class="tile" aria-disabled="true"
+              ><i class="ic ic-file-earmark-text" aria-hidden="true"></i
+              >Document Request</span
+            >
+            <span class="tile" aria-disabled="true"
+              ><i class="ic ic-archive" aria-hidden="true"></i>Documents of
+              Student Entry File</span
+            >
+            <span class="tile" aria-disabled="true"
+              ><i class="ic ic-pen" aria-hidden="true"></i>E-Petitions</span
+            >
+            <span class="tile" aria-disabled="true"
+              ><i class="ic ic-person-vcard" aria-hidden="true"></i>ID
+              Info</span
+            >
+            <span class="tile" aria-disabled="true"
+              ><i class="ic ic-envelope" aria-hidden="true"></i>Messages</span
+            >
+            <span class="tile" aria-disabled="true"
+              ><i class="ic ic-envelope-paper" aria-hidden="true"></i>Payment
+              &amp; Document Information</span
+            >
+            <span class="tile" aria-disabled="true"
+              ><i class="ic ic-person-circle" aria-hidden="true"></i>Photo
+              Upload</span
+            >
+          </div>
+        </section>
+        <section class="blue">
+          <h2>Surveys / Elections</h2>
+          <div class="tiles">
+            <span class="tile" aria-disabled="true"
+              ><i class="ic ic-person-check" aria-hidden="true"></i>High Success
+              in Teaching Vote</span
+            >
+            <span class="tile" aria-disabled="true"
+              ><i class="ic ic-bar-chart" aria-hidden="true"></i>Course
+              Evaluation</span
+            >
+            <span class="tile" aria-disabled="true"
+              ><i class="ic ic-people" aria-hidden="true"></i>ÖTK
+              Elections</span
+            >
+            <span class="tile" aria-disabled="true"
+              ><i class="ic ic-graph-up" aria-hidden="true"></i>Student
+              Survey</span
+            >
+          </div>
+        </section>
+        <section class="green">
+          <h2>Applications / Other Systems</h2>
+          <div class="tiles">
+            <span class="tile" aria-disabled="true"
+              ><i class="ic ic-file-earmark" aria-hidden="true"></i>Petition of
+              Objection</span
+            >
+            <span class="tile" aria-disabled="true"
+              ><i class="ic ic-file-earmark" aria-hidden="true"></i>Double Major
+              / Minor / Internal Transfer</span
+            >
+            <span class="tile" aria-disabled="true"
+              ><i class="ic ic-file-earmark" aria-hidden="true"></i>Excuse Exam
+              Request</span
+            >
+            <span class="tile" aria-disabled="true"
+              ><i class="ic ic-cash-card" aria-hidden="true"></i>Financial Aid
+              Application Form</span
+            >
+            <span class="tile" aria-disabled="true"
+              ><i class="ic ic-calendar2" aria-hidden="true"></i>Room
+              Reservation</span
+            >
+            <span class="tile" aria-disabled="true"
+              ><i class="ic ic-arrow-repeat" aria-hidden="true"></i>Go to
+              BOUN-Moodle</span
+            >
+            <span class="tile" aria-disabled="true"
+              ><i class="ic ic-arrow-repeat" aria-hidden="true"></i>Career
+              Development Center</span
+            >
+          </div>
+        </section>
+        <section class="red">
+          <h2>Dormitory</h2>
+          <div class="tiles">
+            <span class="tile" aria-disabled="true"
+              ><i class="ic ic-house" aria-hidden="true"></i>Dorm Domicile
+              Requests</span
+            >
+            <span class="tile" aria-disabled="true"
+              ><i class="ic ic-file-text" aria-hidden="true"></i>Dorm
+              Petitions</span
+            >
+          </div>
+        </section>
+      </main>
     </div>
-
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
-</body>
+  </body>
 </html>

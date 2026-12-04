@@ -1,5 +1,7 @@
 # Course Registration System
 
+CMPE 48A uses the [student portal and opening experiment instructions](OPENING.md). Start the local preview with `docker compose -f compose.preview.yaml up --build -d` and open `http://localhost:8480`.
+
 A secure course registration system built with Spring Boot 3.x featuring dual authentication (session-based for web UI + JWT for REST API), concurrency-safe registration, and event-driven email notifications.
 
 ## Features
@@ -53,7 +55,7 @@ can handle the next request.
 ### Deploy to a selected GCP project
 
 Use a billing-enabled project and a GCP identity with permissions to manage the project resources,
-read the generated Secret Manager secrets, and act as the deployment service accounts. Set up
+grant the workload its Secret Manager roles, and act as the deployment service accounts. The GKE add-on mounts runtime settings directly into pods. Set up
 a budget alert for the project in Cloud Billing and keep track of spend during the experiment.
 Terraform state contains generated demo credentials, so keep the state private.
 

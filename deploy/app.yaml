@@ -17,6 +17,13 @@ spec:
         runAsNonRoot: true
         seccompProfile:
           type: RuntimeDefault
+      volumes:
+        - name: runtime-config
+          csi:
+            driver: secrets-store-gke.csi.k8s.io
+            readOnly: true
+            volumeAttributes:
+              secretProviderClass: course-app
       containers:
         - name: app
           image: COURSE_IMAGE
@@ -36,10 +43,14 @@ spec:
           env:
             - name: SPRING_PROFILES_ACTIVE
               value: cloud
+            - name: SPRING_CONFIG_IMPORT
+              value: "configtree:/var/run/course-config/"
+          volumeMounts:
+            - name: runtime-config
+              mountPath: /var/run/course-config
+              readOnly: true
           envFrom:
             - configMapRef:
-                name: course-app
-            - secretRef:
                 name: course-app
           startupProbe:
             httpGet:

@@ -41,17 +41,24 @@ public class RegistrationService {
         Section section = sectionRepository.findByIdWithLock(sectionId)
                 .orElseThrow(() -> new IllegalArgumentException("Section not found"));
 
+        return registerLocked(student, section);
+    }
+
+    Registration registerLocked(User student, Section section) {
+        if (section.isConsentRequired()) {
+            throw new ConsentRequiredException();
+        }
         validatePrerequisites(student, section.getCourse());
 
         List<RegistrationStatus> existingStatuses = List.of(RegistrationStatus.CONFIRMED, RegistrationStatus.WAITLISTED);
         if (registrationRepository.existsByStudentAndSectionAndStatusIn(student, section, existingStatuses)) {
-            throw new IllegalStateException("Already registered or waitlisted for this section");
+            throw new RegistrationEligibilityException("Already registered or waitlisted for this section");
         }
 
         List<Registration> currentSchedule = registrationRepository.findConfirmedByStudentAndTerm(student, section.getTerm());
         checkScheduleConflict(currentSchedule, section);
 
-        if (registrationRepository.countConfirmedBySection(section) >= section.getCourse().getCapacity()) {
+        if (section.getSeatsAvailable() <= 0) {
             throw new SectionFullException();
         }
 
@@ -97,7 +104,7 @@ public class RegistrationService {
         }
 
         if (!unmetPrereqs.isEmpty()) {
-            throw new IllegalStateException("Missing prerequisites: " + String.join(", ", unmetPrereqs));
+            throw new RegistrationEligibilityException("Missing prerequisites: " + String.join(", ", unmetPrereqs));
         }
     }
 
@@ -116,8 +123,8 @@ public class RegistrationService {
                 LocalTime newEnd = newSection.getEndTime();
 
                 // Check for overlap
-                if (!(newEnd.isBefore(existingStart) || newStart.isAfter(existingEnd))) {
-                    throw new IllegalStateException("Schedule conflict with " +
+                if (newStart.isBefore(existingEnd) && existingStart.isBefore(newEnd)) {
+                    throw new RegistrationEligibilityException("Schedule conflict with " +
                             existing.getCourse().getCode() + " on " + existing.getDayOfWeek());
                 }
             }
@@ -226,6 +233,10 @@ public class RegistrationService {
     /**
      * Gets all available courses
      */
+    public List<Section> getEngineeringCatalog() {
+        return sectionRepository.firstSections(QuickAddService.TERM);
+    }
+
     public List<Course> getAllCourses() {
         return courseRepository.findAll();
     }

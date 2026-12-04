@@ -32,6 +32,13 @@ public class Section {
     @Column(nullable = false)
     private Integer seatsAvailable;
 
+    @Builder.Default
+    @Column(nullable = false)
+    private int sectionNumber = 1;
+
+    @Column(nullable = false)
+    private boolean consentRequired;
+
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     private DayOfWeek dayOfWeek;
