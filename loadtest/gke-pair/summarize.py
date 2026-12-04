@@ -70,6 +70,6 @@ def summarize(directory):
 
 if __name__ == '__main__':
     root=Path(sys.argv[1])
-    modes = ['fixed', 'hpa', 'warm6', 'grace6', 'tuned6']
+    modes = ['fixed', 'hpa', 'warm6', 'grace6', 'tuned6', 'tuned2', 'tunedhpa']
     result = {mode: summarize(root / mode) for mode in modes}
     (root/'summary.json').write_text(json.dumps(result,indent=2)+'\n')

@@ -29,7 +29,7 @@ In the final run, four students timed out opening the page. Everyone who submitt
 
 The first-minute count measures when students received their first successful batch response. The database audit measures final committed seats. Each student arrived once in the first minute, waited 1–6 seconds after loading the page, and made one batch submission. The timed run ends at the Add response. Subsequent browser refreshes and PDF downloads are outside that measurement.
 
-[Presentation chart (PDF)](tuning.pdf) · [PNG](tuning.png) · [Test method](method.md) · [Aggregate results](summary.json) · [Database audit](tuned6/database.json) · [Probe-only lock samples](grace6/db-activity.json) · [Tuned lock samples](tuned6/db-activity.json)
+[Tuned scaling comparison (PDF)](tuning.pdf) · [PNG](tuning.png) · [Test method](method.md) · [Aggregate results](summary.json) · [Database audit](tuned6/database.json) · [Probe-only lock samples](grace6/db-activity.json) · [Tuned lock samples](tuned6/db-activity.json)
 
 We deployed the tested image to the course portal and verified its health endpoint.
 The portal uses its normal HPA range of two to six pods. Both test outboxes drained

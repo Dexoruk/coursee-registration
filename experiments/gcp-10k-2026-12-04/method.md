@@ -43,7 +43,7 @@ The observer cannot identify a specific contested section from these aggregates.
 The two follow-ups used the same database VM, six application pods, four
 clients, connection pools, timeouts and choices. Each configuration ran once.
 
-Regenerate the follow-up chart with
+Regenerate the tuned-image scaling chart with
 `python3 loadtest/gke-pair/plot_tuning.py experiments/gcp-10k-2026-12-04`.
 
 GKE evicted a load-generator pod during the first tuned preauthentication setup.
@@ -53,3 +53,26 @@ voluntary autoscaler eviction for the lifetime of the job, and verified their
 readiness again before release. This reused the isolated tuned schema after
 login-only traffic. The starting audit records zero enrollments and zero
 committed batches. Previous login sessions may still have existed.
+
+## Comparing pod counts on the tuned image
+
+The fixed-two and autoscaling trials used the same tuned application digest as
+the six-pod run. Each used a fresh schema with the same seat inventory, a
+separate registration ID range, the same four GKE clients and the same
+deterministic student choices and deadlines. We enabled the CPU-based HPA
+after the 75-second post-login idle period and verified two Ready pods before
+the start signal. The target was 60% of requested CPU, with a range of two to
+six pods. For the fixed-two trial the replica count stayed at two through
+the last client response and the first database audit. We used additional
+publisher replicas only after that audit to drain the receipt outbox. We waited
+for that outbox to drain before starting the HPA trial.
+
+We reused the earlier six-pod measurement. Its separate database wait sampler
+was used for the lock investigation. The two new trials collected client
+traces, Kubernetes readiness and database inventory. Each configuration ran
+once on the same shared-core database VM.
+
+GKE preempted one fixed-two load client during an initial login setup. That
+job ended before the opening signal. We restarted all four load clients,
+verified all 10,000 sessions and audited the untouched enrollment inventory
+before the measured run. The interrupted setup may have left login sessions.
