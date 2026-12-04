@@ -32,7 +32,7 @@ variable "name" {
 variable "db_machine_type" {
   description = "Compute Engine machine type for PostgreSQL. Set e2-small for the baseline runs."
   type        = string
-  default     = "e2-standard-2"
+  default     = "e2-standard-8"
 
   validation {
     condition = contains([

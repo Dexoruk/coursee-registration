@@ -16,8 +16,8 @@ run "standard_database_with_private_network" {
   command = plan
 
   assert {
-    condition     = google_compute_instance.database.machine_type == "e2-standard-2"
-    error_message = "The default is the larger comparison VM."
+    condition     = google_compute_instance.database.machine_type == "e2-standard-8"
+    error_message = "Use the 8-vCPU VM for the first scaled benchmark."
   }
 
   assert {

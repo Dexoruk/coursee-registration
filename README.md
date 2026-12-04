@@ -73,8 +73,8 @@ Terraform state contains generated demo credentials, so keep the state private.
    For multi-pod load tests from your own machine, copy `deploy/load-balancer.yaml.example`,
    replace the documentation IP with the test client's public IP and apply the copy.
    This benchmark endpoint uses HTTP. Use synthetic accounts, and apply TLS for public access.
-5. Later, change `db_machine_type` to `e2-standard-2` and repeat the benchmark. Review the resize
-   plan for an in-place VM change before applying. The VM will restart and the persistent boot
+5. Compare the smaller `e2-standard-2` VM with the `e2-standard-8` default using the same workload.
+   Review each resize plan for an in-place VM change before applying. The VM will restart and the persistent boot
    disk retains PostgreSQL data. Check readiness before restarting Locust.
 6. When grading and demos are finished, remove the benchmark Service first so GKE can release
    its load balancer. Export any results or PDFs you need and empty the private receipts bucket
@@ -113,7 +113,11 @@ If 10,000 students each submit one registration in 30 seconds, the write arrival
 approximately 333 per second. A five-minute intake window changes that to about 33 per second.
 Size PostgreSQL from the measured CPU cost of a registration, disk commit latency, and the
 distribution of submissions across sections. An illustrative 25 ms of CPU per registration
-implies roughly 8.3 vCPU utilization at 333 writes/s, before adding headroom and reads.
+implies roughly 8.3 vCPU of demand at 333 writes/s, before adding headroom and reads.
+Start the scaled benchmark on `e2-standard-8` (8 vCPUs and 32 GB RAM). At a 70% CPU target
+and the same assumed cost, it would sustain roughly 224 registrations/s before accounting for
+other traffic. Measure CPU time per registration and p95 response time to decide if a larger VM
+is needed.
 
 Students receive an immediate result. The app confirms a seat after PostgreSQL commits or
 returns an error such as `409 SECTION_FULL`. Registration commands run synchronously, and
