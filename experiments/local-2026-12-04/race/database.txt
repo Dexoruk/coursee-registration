@@ -1,0 +1,9 @@
+ code  | section_number | seats_available | confirmed
+-------+----------------+-----------------+-----------
+ ME120 |             39 |               0 |        35
+(1 row)
+
+ inconsistent_sections
+-----------------------
+                     0
+(1 row)

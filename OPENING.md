@@ -57,6 +57,10 @@ For the fixed/HPA comparison, run the same deterministic choices twice. Wait for
 
 For resource samples install `google-cloud-monitoring`, then run `python loadtest/collect_cloud.py PROJECT CLUSTER VM_NUMERIC_ID START_UTC END_UTC samples.csv` after Monitoring has ingested the samples. The export includes container CPU cores and memory bytes and VM CPU fraction and used-memory percentage. The VM memory series requires a running Ops Agent. Compare those samples with traffic and latency, and record actual project costs and remaining credit separately.
 
+## Measured local results
+
+See [the local results, chart and database checks](experiments/local-2026-12-04/README.md).
+
 ## Cost assumptions
 
 Two full 10,000-student runs can attempt 90,000 course choices in total. Only committed adds and drops produce receipt events. Function retries also count as invocations. The Phase 1 allowance of 10,000 function calls should be revisited using observed successful registrations. For scale, 90,000 executions at one active second each, 1 vCPU and 0.5 GiB would cost about USD 2.27 in active CPU and memory at Iowa request-based list rates before free tiers. This example excludes request fees, networking, builds, storage and GKE/VM runtime. Use measured billable time and billing reports in the final report. [Cloud Run pricing](https://cloud.google.com/run/pricing)
