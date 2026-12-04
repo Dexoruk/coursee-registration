@@ -1,0 +1,15 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: course-benchmark
+  namespace: course-registration
+spec:
+  type: LoadBalancer
+  loadBalancerSourceRanges:
+    - 203.0.113.10/32
+  selector:
+    app: course-app
+  ports:
+    - name: http
+      port: 80
+      targetPort: http

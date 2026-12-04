@@ -34,13 +34,10 @@
             </select>
         </div>
 
-        <div th:if="${param.error}" class="alert alert-danger">
-            <span th:text="${param.error}"></span>
-        </div>
+        <div th:if="${error}" class="alert alert-danger" th:text="${error}"></div>
 
-        <div th:if="${param.success}" class="alert alert-success">
-            <span th:text="${param.success}"></span>
-        </div>
+        <div th:if="${success}" class="alert alert-success" th:text="${success}"></div>
+        <div th:if="${warning}" class="alert alert-warning" th:text="${warning}"></div>
 
         <table class="table table-striped mt-3">
             <thead>
@@ -63,7 +60,7 @@
                     <td th:text="${section.startTime + ' - ' + section.endTime}">09:00 - 10:30</td>
                     <td th:text="${section.seatsAvailable}">30</td>
                     <td>
-                        <form th:action="@{/register}" method="post" sec:authorize="hasRole('STUDENT')">
+                        <form th:action="@{/courses/register}" method="post" sec:authorize="hasRole('STUDENT')">
                             <input type="hidden" name="sectionId" th:value="${section.id}">
                             <button type="submit" class="btn btn-sm btn-primary"
                                     th:disabled="${section.seatsAvailable == 0}">Register</button>

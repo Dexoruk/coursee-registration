@@ -9,6 +9,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
@@ -31,6 +32,9 @@ class JwtAuthenticationFilterTest {
     @Autowired
     private JwtUtil jwtUtil;
 
+    @Autowired
+    private PasswordEncoder passwordEncoder;
+
     private String validToken;
     private String studentEmail = "apitest@test.com";
 
@@ -40,7 +44,7 @@ class JwtAuthenticationFilterTest {
         User user = User.builder()
                 .name("API Test")
                 .email(studentEmail)
-                .password("$2a$10$dummy")
+                .password(passwordEncoder.encode("password123"))
                 .role(UserRole.STUDENT)
                 .build();
         userRepository.save(user);
@@ -63,13 +67,13 @@ class JwtAuthenticationFilterTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                             {
-                                "email": "student@test.com",
+                                "email": "apitest@test.com",
                                 "password": "password123"
                             }
                             """))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.token").exists())
-                .andExpect(jsonPath("$.email").value("student@test.com"));
+                .andExpect(jsonPath("$.email").value("apitest@test.com"));
     }
 
     @Test
@@ -78,7 +82,7 @@ class JwtAuthenticationFilterTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                             {
-                                "email": "student@test.com",
+                                "email": "apitest@test.com",
                                 "password": "wrongpassword"
                             }
                             """))
@@ -146,7 +150,7 @@ class JwtAuthenticationFilterTest {
                         .content("""
                             {
                                 "name": "John Student",
-                                "email": "student@test.com",
+                                "email": "apitest@test.com",
                                 "password": "password123"
                             }
                             """))

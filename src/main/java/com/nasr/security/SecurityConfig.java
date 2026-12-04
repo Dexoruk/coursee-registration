@@ -1,9 +1,12 @@
 package com.nasr.security;
 
 import lombok.RequiredArgsConstructor;
+import org.springframework.boot.web.servlet.FilterRegistrationBean;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.annotation.Order;
+import org.springframework.http.HttpMethod;
+import org.springframework.http.HttpStatus;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.AuthenticationProvider;
 import org.springframework.security.authentication.dao.DaoAuthenticationProvider;
@@ -17,6 +20,7 @@ import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.authentication.HttpStatusEntryPoint;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 
 @Configuration
@@ -50,16 +54,14 @@ public class SecurityConfig {
      * Security filter chain for MVC (web) endpoints - uses session-based auth with CSRF
      */
     @Bean
-    @Order(1)
+    @Order(2)
     public SecurityFilterChain webSecurityFilterChain(HttpSecurity http) throws Exception {
         http
-            .securityMatcher("/**")
             .csrf(csrf -> csrf
-                .ignoringRequestMatchers("/api/**", "/h2-console/**"))
+                .ignoringRequestMatchers("/h2-console/**"))
             .authorizeHttpRequests(auth -> auth
-                .requestMatchers("/", "/login", "/register", "/css/**", "/js/**", "/error").permitAll()
+                .requestMatchers("/", "/login", "/register", "/health", "/css/**", "/js/**", "/error").permitAll()
                 .requestMatchers("/registrar/**").hasRole("REGISTRAR")
-                .requestMatchers("/api/**").permitAll()  // JWT handles API auth
                 .anyRequest().authenticated()
             )
             .formLogin(form -> form
@@ -80,13 +82,17 @@ public class SecurityConfig {
         return http.build();
     }
 
-    /**
-     * Security filter chain for REST API endpoints - stateless JWT auth
-     * Note: This is handled by the web filter chain above since we're using a single chain.
-     * The JWT filter intercepts /api/** requests and authenticates without session.
-     */
     @Bean
-    @Order(2)
+    public FilterRegistrationBean<JwtAuthenticationFilter> disableGlobalJwtFilter() {
+        FilterRegistrationBean<JwtAuthenticationFilter> registration =
+                new FilterRegistrationBean<>(jwtAuthenticationFilter);
+        registration.setEnabled(false);
+        return registration;
+    }
+
+    /** Stateless authentication for REST requests. */
+    @Bean
+    @Order(1)
     public SecurityFilterChain apiSecurityFilterChain(HttpSecurity http) throws Exception {
         http
             .securityMatcher("/api/**")
@@ -95,9 +101,10 @@ public class SecurityConfig {
                 .sessionCreationPolicy(SessionCreationPolicy.STATELESS)
             )
             .authorizeHttpRequests(auth -> auth
-                .requestMatchers("/api/auth/**").permitAll()
+                .requestMatchers(HttpMethod.POST, "/api/auth/login", "/api/auth/register").permitAll()
                 .anyRequest().authenticated()
             )
+            .exceptionHandling(errors -> errors.authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)))
             .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class)
             .authenticationProvider(authenticationProvider());
 

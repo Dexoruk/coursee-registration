@@ -2,12 +2,13 @@ package com.nasr;
 
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
+import org.springframework.boot.autoconfigure.session.SessionAutoConfiguration;
 import org.springframework.scheduling.annotation.EnableAsync;
 
 /**
  * Main application class for Course Registration System
  */
-@SpringBootApplication
+@SpringBootApplication(exclude = SessionAutoConfiguration.class)
 @EnableAsync
 public class CourseRegistrationApplication {
 

@@ -1,5 +1,7 @@
 package com.nasr.model;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import jakarta.persistence.*;
 import lombok.*;
 import java.time.DayOfWeek;
@@ -7,6 +9,7 @@ import java.time.LocalTime;
 import java.util.List;
 
 @Entity
+@JsonIgnoreProperties({"hibernateLazyInitializer", "handler"})
 @Table(name = "sections")
 @Getter
 @Setter
@@ -40,6 +43,7 @@ public class Section {
     private LocalTime endTime;
 
     @OneToMany(mappedBy = "section", cascade = CascadeType.ALL, orphanRemoval = true)
+    @JsonIgnore
     private List<Registration> registrations;
 
     @Version

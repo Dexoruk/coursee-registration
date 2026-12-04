@@ -5,6 +5,7 @@ import com.nasr.repository.CourseRepository;
 import com.nasr.repository.RegistrationRepository;
 import com.nasr.repository.SectionRepository;
 import com.nasr.repository.UserRepository;
+import com.nasr.event.ReceiptRequested;
 import com.nasr.event.RegistrationEvent;
 import com.nasr.event.RegistrationEventType;
 import lombok.RequiredArgsConstructor;
@@ -14,6 +15,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
+import java.time.LocalTime;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -89,6 +91,9 @@ public class RegistrationService {
                 .build();
 
         registration = registrationRepository.save(registration);
+
+        eventPublisher.publishEvent(new ReceiptRequested(registration.getId(), section.getId(),
+                "register", section.getCourse().getCode(), status.name()));
 
         // 6. Publish event for notifications
         eventPublisher.publishEvent(new RegistrationEvent(this, RegistrationEventType.REGISTRATION_CONFIRMED,
@@ -201,6 +206,10 @@ public class RegistrationService {
      */
     @Transactional
     public void dropRegistration(Long registrationId, Long studentId) {
+        Long sectionId = registrationRepository.findSectionId(registrationId)
+                .orElseThrow(() -> new IllegalArgumentException("Registration not found"));
+        Section section = sectionRepository.findByIdWithLock(sectionId)
+                .orElseThrow(() -> new IllegalArgumentException("Section not found"));
         Registration registration = registrationRepository.findById(registrationId)
                 .orElseThrow(() -> new IllegalArgumentException("Registration not found"));
 
@@ -212,13 +221,16 @@ public class RegistrationService {
             throw new IllegalStateException("Registration already cancelled");
         }
 
+        boolean freedSeat = registration.getStatus() == RegistrationStatus.CONFIRMED;
         registration.setStatus(RegistrationStatus.CANCELLED);
         registrationRepository.save(registration);
-
-        // If confirmed, check for waitlist promotion
-        if (registration.getStatus() == RegistrationStatus.CONFIRMED) {
-            promoteFromWaitlist(registration.getSection());
+        if (freedSeat) {
+            section.setSeatsAvailable(section.getSeatsAvailable() + 1);
+            promoteFromWaitlist(section);
         }
+
+        eventPublisher.publishEvent(new ReceiptRequested(registration.getId(), sectionId,
+                "drop", section.getCourse().getCode(), RegistrationStatus.CANCELLED.name()));
     }
 
     /**

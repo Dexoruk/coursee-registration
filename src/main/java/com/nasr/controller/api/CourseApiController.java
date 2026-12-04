@@ -6,6 +6,7 @@ import com.nasr.model.Section;
 import com.nasr.model.User;
 import com.nasr.repository.UserRepository;
 import com.nasr.service.RegistrationService;
+import lombok.Data;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;

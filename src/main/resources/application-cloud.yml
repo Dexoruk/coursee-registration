@@ -1,0 +1,39 @@
+spring:
+  datasource:
+    url: ${DB_URL}
+    username: registration
+    password: ${DB_PASSWORD}
+    driver-class-name: org.postgresql.Driver
+    hikari:
+      maximum-pool-size: ${DB_POOL_SIZE:8}
+      minimum-idle: 1
+      connection-timeout: 3000
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.PostgreSQLDialect
+  flyway:
+    enabled: true
+  h2:
+    console:
+      enabled: false
+  thymeleaf:
+    cache: true
+
+jwt:
+  secret: ${JWT_SECRET}
+
+course:
+  registrar-password: ${REGISTRAR_PASSWORD}
+  receipts:
+    enabled: ${RECEIPTS_ENABLED:false}
+    project: ${CLOUD_PROJECT:}
+    topic: ${RECEIPT_TOPIC:}
+    bucket: ${RECEIPT_BUCKET:}
+
+logging:
+  level:
+    com.nasr: WARN
+    org.springframework.security: WARN

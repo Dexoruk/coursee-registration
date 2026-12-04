@@ -5,11 +5,13 @@ import com.nasr.repository.UserRepository;
 import com.nasr.service.RegistrationService;
 import lombok.Data;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.util.List;
 
@@ -19,6 +21,9 @@ public class CourseController {
 
     private final RegistrationService registrationService;
     private final UserRepository userRepository;
+
+    @Value("${course.receipts.enabled:false}")
+    private boolean receiptsEnabled;
 
     @GetMapping("/courses")
     public String courses(Model model, @RequestParam(required = false) String term) {
@@ -57,41 +62,47 @@ public class CourseController {
         List<Registration> registrations = registrationService.getStudentSchedule(user.getId(), selectedTerm);
 
         model.addAttribute("registrations", registrations);
+        if (receiptsEnabled) {
+            model.addAttribute("receiptRegistrations", registrationService.getStudentRegistrations(user.getId())
+                    .stream().filter(item -> selectedTerm.equals(item.getSection().getTerm())).toList());
+        }
         model.addAttribute("selectedTerm", selectedTerm);
         model.addAttribute("availableTerms", List.of("Fall 2025", "Spring 2026", "Summer 2026"));
 
         return "my-courses";
     }
 
-    @PostMapping("/register")
-    public String register(@ModelAttribute RegisterForSection request, Authentication authentication, Model model) {
+    @PostMapping("/courses/register")
+    @PreAuthorize("hasRole('STUDENT')")
+    public String register(@ModelAttribute RegisterForSection request, Authentication authentication, RedirectAttributes flash) {
         User user = userRepository.findByEmail(authentication.getName())
                 .orElseThrow(() -> new RuntimeException("User not found"));
 
         try {
             Registration registration = registrationService.registerStudent(user.getId(), request.getSectionId());
             if (registration.getStatus() == RegistrationStatus.CONFIRMED) {
-                model.addAttribute("success", "Successfully registered for " + registration.getSection().getCourse().getCode());
+                flash.addFlashAttribute("success", "Successfully registered for " + registration.getSection().getCourse().getCode());
             } else {
-                model.addAttribute("warning", "Section is full. You've been added to the waitlist.");
+                flash.addFlashAttribute("warning", "Section is full. You've been added to the waitlist.");
             }
         } catch (Exception e) {
-            model.addAttribute("error", e.getMessage());
+            flash.addFlashAttribute("error", e.getMessage());
         }
 
-        return "redirect:/courses?error";
+        return "redirect:/courses";
     }
 
     @PostMapping("/drop")
-    public String drop(@ModelAttribute DropRequest request, Authentication authentication, Model model) {
+    @PreAuthorize("hasRole('STUDENT')")
+    public String drop(@ModelAttribute DropRequest request, Authentication authentication, RedirectAttributes flash) {
         User user = userRepository.findByEmail(authentication.getName())
                 .orElseThrow(() -> new RuntimeException("User not found"));
 
         try {
             registrationService.dropRegistration(request.getRegistrationId(), user.getId());
-            model.addAttribute("success", "Successfully dropped the course.");
+            flash.addFlashAttribute("success", "Successfully dropped the course.");
         } catch (Exception e) {
-            model.addAttribute("error", e.getMessage());
+            flash.addFlashAttribute("error", e.getMessage());
         }
 
         return "redirect:/my-courses";
