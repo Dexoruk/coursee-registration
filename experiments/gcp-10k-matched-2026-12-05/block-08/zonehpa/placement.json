@@ -1,0 +1,72 @@
+{
+  "burst-zonehpa-698cb67b87-dkxl4": {
+    "role": "app",
+    "group": "app",
+    "node": "gk3-course-reg-nap-133mlqad-1f44f5fd-br9k",
+    "initial": true,
+    "zone": "us-central1-a"
+  },
+  "burst-zonehpa-698cb67b87-qjqtx": {
+    "role": "app",
+    "group": "app",
+    "node": "gk3-course-reg-nap-133mlqad-1f44f5fd-br9k",
+    "initial": true,
+    "zone": "us-central1-a"
+  },
+  "burst-zonehpa-load-0-cf6nx": {
+    "role": "client",
+    "group": "load-a",
+    "node": "gk3-course-reg-nap-1l2uhdep-bf794099-gkjf",
+    "initial": true,
+    "zone": "us-central1-a"
+  },
+  "burst-zonehpa-load-1-hqz8v": {
+    "role": "client",
+    "group": "load-a",
+    "node": "gk3-course-reg-nap-1l2uhdep-bf794099-gkjf",
+    "initial": true,
+    "zone": "us-central1-a"
+  },
+  "burst-zonehpa-load-2-7b5qm": {
+    "role": "client",
+    "group": "load-b",
+    "node": "gk3-course-reg-nap-unhj5pmb-02fb97c5-c46t",
+    "initial": true,
+    "zone": "us-central1-a"
+  },
+  "burst-zonehpa-load-3-tgq4q": {
+    "role": "client",
+    "group": "load-b",
+    "node": "gk3-course-reg-nap-unhj5pmb-02fb97c5-c46t",
+    "initial": true,
+    "zone": "us-central1-a"
+  },
+  "burst-zonehpa-698cb67b87-h7vsh": {
+    "role": "app",
+    "group": "app",
+    "node": "gk3-course-reg-nap-133mlqad-1f44f5fd-br9k",
+    "initial": false,
+    "zone": "us-central1-a"
+  },
+  "burst-zonehpa-698cb67b87-m2jr4": {
+    "role": "app",
+    "group": "app",
+    "node": "gk3-course-reg-nap-133mlqad-1f44f5fd-br9k",
+    "initial": false,
+    "zone": "us-central1-a"
+  },
+  "burst-zonehpa-698cb67b87-pbp5b": {
+    "role": "app",
+    "group": "app",
+    "node": "gk3-course-reg-nap-133mlqad-1f44f5fd-br9k",
+    "initial": false,
+    "zone": "us-central1-a"
+  },
+  "burst-zonehpa-698cb67b87-xjt8r": {
+    "role": "app",
+    "group": "app",
+    "node": "gk3-course-reg-nap-133mlqad-1f44f5fd-br9k",
+    "initial": false,
+    "zone": "us-central1-a"
+  }
+}

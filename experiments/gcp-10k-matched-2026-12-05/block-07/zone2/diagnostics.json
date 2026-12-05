@@ -1,0 +1,25 @@
+{
+  "readiness_events": [
+    {
+      "pod": "burst-zone2-65475f76dd-8jpdm",
+      "first": "2026-12-05T12:32:19Z",
+      "last": "2026-12-05T12:33:51Z",
+      "count": 20,
+      "reason": "Readiness probe failed: Get \"[pod health endpoint]\": context deadline exceeded (Client.Timeout exceeded while awaiting headers)"
+    },
+    {
+      "pod": "burst-zone2-65475f76dd-s2pqk",
+      "first": "2026-12-05T12:32:19Z",
+      "last": "2026-12-05T12:33:51Z",
+      "count": 20,
+      "reason": "Readiness probe failed: Get \"[pod health endpoint]\": context deadline exceeded (Client.Timeout exceeded while awaiting headers)"
+    }
+  ],
+  "log_marker_occurrences": {
+    "Connection is not available": 0,
+    "CannotCreateTransactionException": 0,
+    "OutOfMemoryError": 0,
+    "deadlock detected": 0,
+    "Receipt publishing failed": 0
+  }
+}

@@ -1,0 +1,53 @@
+{
+  "readiness_events": [
+    {
+      "pod": "burst-zone6-6c66f96c76-7g52g",
+      "first": "2026-12-05T10:28:56Z",
+      "last": "2026-12-05T10:30:08Z",
+      "count": 16,
+      "reason": "Readiness probe failed: Get \"[pod health endpoint]\": context deadline exceeded (Client.Timeout exceeded while awaiting headers)"
+    },
+    {
+      "pod": "burst-zone6-6c66f96c76-7lcfs",
+      "first": "2026-12-05T10:28:56Z",
+      "last": "2026-12-05T10:30:08Z",
+      "count": 16,
+      "reason": "Readiness probe failed: Get \"[pod health endpoint]\": context deadline exceeded (Client.Timeout exceeded while awaiting headers)"
+    },
+    {
+      "pod": "burst-zone6-6c66f96c76-8v9rt",
+      "first": "2026-12-05T10:29:02Z",
+      "last": "2026-12-05T10:30:14Z",
+      "count": 16,
+      "reason": "Readiness probe failed: Get \"[pod health endpoint]\": context deadline exceeded (Client.Timeout exceeded while awaiting headers)"
+    },
+    {
+      "pod": "burst-zone6-6c66f96c76-fpnhl",
+      "first": "2026-12-05T10:28:56Z",
+      "last": "2026-12-05T10:30:08Z",
+      "count": 16,
+      "reason": "Readiness probe failed: Get \"[pod health endpoint]\": context deadline exceeded (Client.Timeout exceeded while awaiting headers)"
+    },
+    {
+      "pod": "burst-zone6-6c66f96c76-w9ht2",
+      "first": "2026-12-05T10:28:57Z",
+      "last": "2026-12-05T10:30:09Z",
+      "count": 16,
+      "reason": "Readiness probe failed: Get \"[pod health endpoint]\": context deadline exceeded (Client.Timeout exceeded while awaiting headers)"
+    },
+    {
+      "pod": "burst-zone6-6c66f96c76-zw5rv",
+      "first": "2026-12-05T10:28:56Z",
+      "last": "2026-12-05T10:30:09Z",
+      "count": 16,
+      "reason": "Readiness probe failed: Get \"[pod health endpoint]\": context deadline exceeded (Client.Timeout exceeded while awaiting headers)"
+    }
+  ],
+  "log_marker_occurrences": {
+    "Connection is not available": 0,
+    "CannotCreateTransactionException": 0,
+    "OutOfMemoryError": 0,
+    "deadlock detected": 0,
+    "Receipt publishing failed": 0
+  }
+}

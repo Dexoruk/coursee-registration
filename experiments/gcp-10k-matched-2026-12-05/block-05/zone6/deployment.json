@@ -1,0 +1,53 @@
+{
+  "image": "us-central1-docker.pkg.dev/cmpe48a-registration-do26/course-reg-app/course-app@sha256:8d2e12fe37d5427c0e4fd88030d1b9052a643edd726473264fc15b94d613b2b3",
+  "resources": {
+    "limits": {
+      "ephemeral-storage": "1Gi",
+      "memory": "1Gi"
+    },
+    "requests": {
+      "cpu": "500m",
+      "ephemeral-storage": "1Gi",
+      "memory": "1Gi"
+    }
+  },
+  "readiness": {
+    "failureThreshold": 12,
+    "httpGet": {
+      "path": "/health",
+      "port": "http",
+      "scheme": "HTTP"
+    },
+    "periodSeconds": 5,
+    "successThreshold": 1,
+    "timeoutSeconds": 2
+  },
+  "database_zone": "us-central1-a",
+  "app_selector": {
+    "group": "match-dec05-app",
+    "topology.kubernetes.io/zone": "us-central1-a"
+  },
+  "client_selector": {
+    "group": "match-dec05-load-a",
+    "topology.kubernetes.io/zone": "us-central1-a"
+  },
+  "client_selectors": [
+    {
+      "group": "match-dec05-load-a",
+      "topology.kubernetes.io/zone": "us-central1-a"
+    },
+    {
+      "group": "match-dec05-load-a",
+      "topology.kubernetes.io/zone": "us-central1-a"
+    },
+    {
+      "group": "match-dec05-load-b",
+      "topology.kubernetes.io/zone": "us-central1-a"
+    },
+    {
+      "group": "match-dec05-load-b",
+      "topology.kubernetes.io/zone": "us-central1-a"
+    }
+  ],
+  "hpa": null
+}
