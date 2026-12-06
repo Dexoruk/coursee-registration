@@ -45,10 +45,21 @@ def summary(d):
     }
 
 
-def history(d, name):
+def history(d, name, window=9):
+    """Requests and failures per second, from the change in Locust's running totals over 9 rows
+    (workers report every 3 seconds). Locust's own Requests/s column keeps its last value once
+    requests stop."""
     epoch = float((d / "epoch.txt").read_text())
     rows = [r for r in csv.DictReader((d / "locust_stats_history.csv").open()) if r["Name"] == name]
-    return [(float(r["Timestamp"]) - epoch, num(r["Requests/s"]) or 0, num(r["Failures/s"]) or 0) for r in rows]
+    points = [(float(r["Timestamp"]) - epoch, num(r["Total Request Count"]) or 0, num(r["Total Failure Count"]) or 0)
+              for r in rows]
+    out = []
+    for i in range(window, len(points)):
+        t0, n0, f0 = points[i - window]
+        t1, n1, f1 = points[i]
+        if t1 > t0:
+            out.append((t1, (n1 - n0) / (t1 - t0), (f1 - f0) / (t1 - t0)))
+    return out
 
 
 def main(root):
