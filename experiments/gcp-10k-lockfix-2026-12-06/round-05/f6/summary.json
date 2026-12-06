@@ -1,0 +1,89 @@
+{
+  "mode": "f6",
+  "pool_per_pod": 8,
+  "app_image": "us-central1-docker.pkg.dev/cmpe48a-registration-do26/course-reg-app/course-app@sha256:ba62378263f8c7dfdd4b481acaff02652dfc3c56ef1a2c7218f12851deae1e84",
+  "driver": "locust 2.46.7 distributed (1 master, 4 workers)",
+  "state_before_open": [
+    6,
+    6,
+    6,
+    6
+  ],
+  "requests": {
+    "ADDED": {
+      "Type": "Choice",
+      "Request Count": "15147",
+      "Failure Count": "0",
+      "Median Response Time": "0",
+      "95%": "0",
+      "99%": "0",
+      "Max Response Time": "0"
+    },
+    "CONSENT_REQUIRED": {
+      "Type": "Choice",
+      "Request Count": "397",
+      "Failure Count": "0",
+      "Median Response Time": "0",
+      "95%": "0",
+      "99%": "0",
+      "Max Response Time": "0"
+    },
+    "Opening / Quick Add": {
+      "Type": "POST",
+      "Request Count": "8813",
+      "Failure Count": "5156",
+      "Median Response Time": "60000",
+      "95%": "60000",
+      "99%": "65000",
+      "Max Response Time": "102049.88521800078"
+    },
+    "Opening / preparation": {
+      "Type": "GET",
+      "Request Count": "10000",
+      "Failure Count": "1187",
+      "Median Response Time": "33000",
+      "95%": "45000",
+      "99%": "49000",
+      "Max Response Time": "72429.97210800058"
+    },
+    "SECTION_FULL": {
+      "Type": "Choice",
+      "Request Count": "894",
+      "Failure Count": "0",
+      "Median Response Time": "0",
+      "95%": "0",
+      "99%": "0",
+      "Max Response Time": "0"
+    },
+    "Setup / login page": {
+      "Type": "GET",
+      "Request Count": "10079",
+      "Failure Count": "0",
+      "Median Response Time": "63",
+      "95%": "3300",
+      "99%": "7000",
+      "Max Response Time": "13402.758135000113"
+    },
+    "Setup / sign in": {
+      "Type": "POST",
+      "Request Count": "10079",
+      "Failure Count": "79",
+      "Median Response Time": "130",
+      "95%": "17000",
+      "99%": "29000",
+      "Max Response Time": "30218.903771999976"
+    },
+    "Aggregated": {
+      "Type": "",
+      "Request Count": "55409",
+      "Failure Count": "6422",
+      "Median Response Time": "110",
+      "95%": "60000",
+      "99%": "60000",
+      "Max Response Time": "102049.88521800078"
+    }
+  },
+  "postgres_max_connections": 200,
+  "final_students_with_seat": 8585,
+  "confirmed_registrations": 33932
+}

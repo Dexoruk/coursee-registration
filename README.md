@@ -106,11 +106,14 @@ project.
 | Main series: fixed 2 pods, HPA 2-6, 6 ready pods, 8 connections per pod | `POOL=8 python3 loadtest/gke-pair/opening_run.py ROUND c8` (also `fh` and `f6`) | `experiments/gcp-10k-matched-2026-12-05` (30 runs) |
 | Diagnosis: thread dumps and PostgreSQL samples, fixed 2 pods | `python3 loadtest/gke-pair/diagnosis_run.py r1` | `experiments/gcp-10k-diagnosis-2026-12-06` |
 | 8 against 24 database connections per pod | `bash loadtest/gke-pair/opening_series.sh` | `experiments/gcp-10k-pool-2026-12-06` |
-| Same opening driven by distributed Locust (1 master, 4 workers) | `POOL=8 python3 loadtest/gke-pair/locust_run.py 03 c8` (also `fh` and `f6`) | `experiments/gcp-10k-locust-2026-12-06` |
+| Same opening driven by distributed Locust (1 master, 4 workers) | `POOL=8 python3 loadtest/gke-pair/locust_run.py 04 c8` (also `fh` and `f6`) | `experiments/gcp-10k-locust-2026-12-06` |
+| Quick Add with one transaction per choice (commit `28c07ea`, reverted) | `POOL=8 IMAGE=<image built from 28c07ea> OUT_ROOT=experiments/gcp-10k-lockfix-2026-12-06 python3 loadtest/gke-pair/locust_run.py 05 c8` (also `fh` and `f6`) | `experiments/gcp-10k-lockfix-2026-12-06` |
 
 Modes: `c8` is fixed 2 pods with 8 connections each; `f2`, `fh` and `f6` are fixed 2 pods,
 HPA 2 to 6 pods and 6 ready pods with 24 connections each. Set `POOL=8` to run `fh` and
-`f6` with 8 connections, as in the main series. Run one opening at a time: the runs share
+`f6` with 8 connections, as in the main series. `IMAGE` and `OUT_ROOT` choose another
+application image and results folder. Runs that did not count are kept under `excluded/`
+with the reason. Run one opening at a time: the runs share
 the application node and the database. One opening takes 10 to 15 minutes.
 
 Each run folder holds the per-student results (`students.jsonl.gz`), the database audit
@@ -122,6 +125,7 @@ python3 loadtest/gke-pair/plot_matched.py experiments/gcp-10k-matched-2026-12-05
 python3 loadtest/gke-pair/plot_diagnosis.py experiments/gcp-10k-diagnosis-2026-12-06/run-r1/diag2
 python3 loadtest/gke-pair/plot_pool.py experiments/gcp-10k-pool-2026-12-06
 python3 loadtest/gke-pair/plot_locust.py experiments/gcp-10k-locust-2026-12-06
+python3 loadtest/gke-pair/plot_lockfix.py experiments/gcp-10k-locust-2026-12-06 experiments/gcp-10k-lockfix-2026-12-06
 ```
 
 PostgreSQL allows 200 connections (`infra/postgres-startup.sh.tftpl`). The VM applies the

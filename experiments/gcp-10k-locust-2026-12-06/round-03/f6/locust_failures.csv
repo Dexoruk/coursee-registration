@@ -1,0 +1,6 @@
+Method,Name,Error,Occurrences,First Seen,Last Seen
+POST,Opening / Quick Add,"ReadTimeout(ReadTimeoutError(""HTTPConnectionPool(host='burst-f6.course-registration.svc.cluster.local', port=80): Read timed out. (read timeout=60)""))",1208,2026-12-06T12:39:29Z,2026-12-06T12:40:09Z
+POST,Setup / sign in,CatchResponseError('Preauthentication failed (HTTP 0)'),34,2026-12-06T12:33:21Z,2026-12-06T12:33:33Z
+GET,Opening / preparation,CatchResponseError('Preparation page unavailable'),780,2026-12-06T12:37:42Z,2026-12-06T12:39:20Z
+POST,Setup / sign in,CatchResponseError('Preauthentication failed (HTTP 403)'),2,2026-12-06T12:33:37Z,2026-12-06T12:33:43Z
+POST,Opening / Quick Add,HTTPError('500 Server Error:  for url: Opening / Quick Add'),6,2026-12-06T12:38:16Z,2026-12-06T12:38:24Z

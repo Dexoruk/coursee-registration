@@ -1,0 +1,88 @@
+{
+  "mode": "c8",
+  "pool_per_pod": 8,
+  "driver": "locust 2.46.7 distributed (1 master, 4 workers)",
+  "state_before_open": [
+    2,
+    2,
+    2,
+    2
+  ],
+  "requests": {
+    "ADDED": {
+      "Type": "Choice",
+      "Request Count": "12222",
+      "Failure Count": "0",
+      "Median Response Time": "0",
+      "95%": "0",
+      "99%": "0",
+      "Max Response Time": "0"
+    },
+    "CONSENT_REQUIRED": {
+      "Type": "Choice",
+      "Request Count": "320",
+      "Failure Count": "0",
+      "Median Response Time": "0",
+      "95%": "0",
+      "99%": "0",
+      "Max Response Time": "0"
+    },
+    "Opening / Quick Add": {
+      "Type": "POST",
+      "Request Count": "6236",
+      "Failure Count": "3292",
+      "Median Response Time": "60000",
+      "95%": "60000",
+      "99%": "60000",
+      "Max Response Time": "64141.46147899919"
+    },
+    "Opening / preparation": {
+      "Type": "GET",
+      "Request Count": "9518",
+      "Failure Count": "3282",
+      "Median Response Time": "39000",
+      "95%": "45000",
+      "99%": "45000",
+      "Max Response Time": "49522.85077999932"
+    },
+    "SECTION_FULL": {
+      "Type": "Choice",
+      "Request Count": "710",
+      "Failure Count": "0",
+      "Median Response Time": "0",
+      "95%": "0",
+      "99%": "0",
+      "Max Response Time": "0"
+    },
+    "Setup / login page": {
+      "Type": "GET",
+      "Request Count": "10964",
+      "Failure Count": "964",
+      "Median Response Time": "77",
+      "95%": "17000",
+      "99%": "30000",
+      "Max Response Time": "31039.673832000517"
+    },
+    "Setup / sign in": {
+      "Type": "POST",
+      "Request Count": "10000",
+      "Failure Count": "482",
+      "Median Response Time": "190",
+      "95%": "29000",
+      "99%": "30000",
+      "Max Response Time": "30349.2068380001"
+    },
+    "Aggregated": {
+      "Type": "",
+      "Request Count": "49970",
+      "Failure Count": "8020",
+      "Median Response Time": "180",
+      "95%": "60000",
+      "99%": "60000",
+      "Max Response Time": "64141.46147899919"
+    }
+  },
+  "postgres_max_connections": 200,
+  "final_students_with_seat": 6236,
+  "confirmed_registrations": 25759
+}

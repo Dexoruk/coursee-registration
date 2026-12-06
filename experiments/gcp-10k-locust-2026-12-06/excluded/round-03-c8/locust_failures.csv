@@ -1,0 +1,5 @@
+Method,Name,Error,Occurrences,First Seen,Last Seen
+POST,Setup / sign in,CatchResponseError('Preauthentication failed (HTTP 0)'),482,2026-12-06T12:10:28Z,2026-12-06T12:11:01Z
+GET,Opening / preparation,CatchResponseError('Preparation page unavailable'),3282,2026-12-06T12:10:59Z,2026-12-06T12:11:29Z
+POST,Opening / Quick Add,"ReadTimeout(ReadTimeoutError(""HTTPConnectionPool(host='burst-c8.course-registration.svc.cluster.local', port=80): Read timed out. (read timeout=60)""))",3292,2026-12-06T12:11:32Z,2026-12-06T12:12:16Z
+GET,Setup / login page,CatchResponseError('Login page unavailable (HTTP 0)'),964,2026-12-06T12:10:46Z,2026-12-06T12:11:20Z
