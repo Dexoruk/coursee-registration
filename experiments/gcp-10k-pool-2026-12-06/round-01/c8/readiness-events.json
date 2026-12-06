@@ -1,0 +1,30 @@
+[
+  {
+    "pod": "burst-c8-76bcc97d95-4qm9g",
+    "first": "2026-12-06T10:26:45Z",
+    "last": "2026-12-06T10:27:25Z",
+    "count": 9,
+    "message": "Startup probe failed: Get \"http://10.52.1.13:8080/health\": dial tcp 10.52.1.13:8080: connect: connection refused"
+  },
+  {
+    "pod": "burst-c8-76bcc97d95-4qm9g",
+    "first": "2026-12-06T10:39:07Z",
+    "last": "2026-12-06T10:40:29Z",
+    "count": 18,
+    "message": "Readiness probe failed: Get \"http://10.52.1.13:8080/health\": context deadline exceeded (Client.Timeout exceeded while awaiting headers)"
+  },
+  {
+    "pod": "burst-c8-76bcc97d95-xc67h",
+    "first": "2026-12-06T10:26:45Z",
+    "last": "2026-12-06T10:27:25Z",
+    "count": 9,
+    "message": "Startup probe failed: Get \"http://10.52.1.12:8080/health\": dial tcp 10.52.1.12:8080: connect: connection refused"
+  },
+  {
+    "pod": "burst-c8-76bcc97d95-xc67h",
+    "first": "2026-12-06T10:39:12Z",
+    "last": "2026-12-06T10:40:34Z",
+    "count": 18,
+    "message": "Readiness probe failed: Get \"http://10.52.1.12:8080/health\": context deadline exceeded (Client.Timeout exceeded while awaiting headers)"
+  }
+]

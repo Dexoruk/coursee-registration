@@ -1,0 +1,11 @@
+{
+  "students": 10000,
+  "page_ok": 5296,
+  "page_errors": {
+    "ReadTimeout": 4704
+  },
+  "add_ok": 2375,
+  "early_saw_added_before_60s": 955,
+  "final_students_with_seat": 5296,
+  "confirmed_registrations": 21906
+}

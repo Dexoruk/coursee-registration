@@ -21,28 +21,37 @@ install_ops_agent() {
   fi
 }
 
-if [[ -f /var/lib/postgresql/course-bootstrap-complete ]]; then
-  install_ops_agent
-  exit 0
-fi
+# Runs on every boot, so a changed setting takes effect after a VM reset.
+configure_postgres() {
+  local cluster conf
+  cluster=$(pg_lsclusters --no-header | awk '$2 == "main" {print $1; exit}')
+  test -n "$cluster"
+  conf="/etc/postgresql/$cluster/main"
 
-cluster=$(pg_lsclusters --no-header | awk '$2 == "main" {print $1; exit}')
-test -n "$cluster"
-conf="/etc/postgresql/$cluster/main"
-
-cat > "$conf/conf.d/course.conf" <<'CONFIG'
+  # Six application pods with 24 pool connections each, plus the demo portal and audit jobs.
+  cat > "$conf/conf.d/course.conf" <<'CONFIG'
 listen_addresses = '*'
 password_encryption = 'scram-sha-256'
+max_connections = 200
 CONFIG
 
-cat > "$conf/pg_hba.conf" <<'HBA'
+  cat > "$conf/pg_hba.conf" <<'HBA'
 local   all          postgres                             peer
 local   all          all                                  peer
 hostssl registration registration ${node_cidr} scram-sha-256
 hostssl registration registration ${pod_cidr}  scram-sha-256
 HBA
 
-systemctl restart "postgresql@$cluster-main"
+  systemctl restart "postgresql@$cluster-main"
+}
+
+if [[ -f /var/lib/postgresql/course-bootstrap-complete ]]; then
+  configure_postgres
+  install_ops_agent
+  exit 0
+fi
+
+configure_postgres
 
 token=$(curl -fsS --retry 8 -H 'Metadata-Flavor: Google' \
   'http://metadata.google.internal/computeMetadata/v1/instance/service-accounts/default/token' |

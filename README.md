@@ -76,61 +76,59 @@ Terraform state contains generated demo credentials, so keep the state private.
    For load tests, send traffic from the project VPC to the internal load balancer.
    Get its address from the course cluster with
    `kubectl -n course-registration get service course-portal`.
-5. Compare the smaller `e2-standard-2` VM with the `e2-standard-8` default using the same workload.
-   Review each resize plan for an in-place VM change before applying. The VM will restart and the persistent boot
-   disk retains PostgreSQL data. Check readiness before restarting Locust.
-6. When grading and demos are finished, delete the `course-portal` Kubernetes Service first so GKE can release
+5. When grading and demos are finished, delete the `course-portal` Kubernetes Service first so GKE can release
    its load balancer. Export any results or PDFs you need and empty the private receipts bucket
    before destroying the infrastructure.
 
-### Benchmark protocol
+### Reproducing the experiments
 
-Use the same image, region, test accounts, catalogue and five-second pacing for each VM and
-each Kubernetes configuration. Seed accounts before the timed experiment.
+All experiments use the same opening: 10,000 students who are already signed in arrive
+evenly over the first 60 seconds after registration opens. Each one loads the course list
+preparation page, thinks for 1 to 6 seconds, and sends one Quick Add with 4 or 5 choices.
+There are 1,200 sections with 41,965 seats. Every run gets its own PostgreSQL schema, which
+Flyway creates. The application pods run on one dedicated node and the load generators on
+two other nodes, all in `us-central1-a` next to the database VM. After each run, an audit
+counts the students with a confirmed seat in the database and checks that no section lost
+or gained seats.
+
+Requirements: the deployed infrastructure, `kubectl` pointed at the cluster
+(`gcloud container clusters get-credentials course-reg --region us-central1 --project PROJECT`),
+Python 3 with `matplotlib`, and `htpasswd` for the synthetic students' password hashes.
+The scripts pin the application image digest and the Locust image. Build the Locust image
+from `loadtest/` with
+`docker buildx build --platform linux/amd64 -t REGION-docker.pkg.dev/PROJECT/course-reg-app/opening-locust:2.46.7 --push loadtest`.
+The scripts use the project `cmpe48a-registration-do26`. Change `CLOUDSDK_CORE_PROJECT` in
+`loadtest/gke-pair/gke_control.py` and the image names in `opening_run.py` for another
+project.
+
+| Experiment | Command | Results |
+|---|---|---|
+| Main series: fixed 2 pods, HPA 2-6, 6 ready pods, 8 connections per pod | `POOL=8 python3 loadtest/gke-pair/opening_run.py ROUND c8` (also `fh` and `f6`) | `experiments/gcp-10k-matched-2026-12-05` (30 runs) |
+| Diagnosis: thread dumps and PostgreSQL samples, fixed 2 pods | `python3 loadtest/gke-pair/diagnosis_run.py r1` | `experiments/gcp-10k-diagnosis-2026-12-06` |
+| 8 against 24 database connections per pod | `bash loadtest/gke-pair/opening_series.sh` | `experiments/gcp-10k-pool-2026-12-06` |
+| Same opening driven by distributed Locust (1 master, 4 workers) | `POOL=8 python3 loadtest/gke-pair/locust_run.py 03 c8` (also `fh` and `f6`) | `experiments/gcp-10k-locust-2026-12-06` |
+
+Modes: `c8` is fixed 2 pods with 8 connections each; `f2`, `fh` and `f6` are fixed 2 pods,
+HPA 2 to 6 pods and 6 ready pods with 24 connections each. Set `POOL=8` to run `fh` and
+`f6` with 8 connections, as in the main series. Run one opening at a time: the runs share
+the application node and the database. One opening takes 10 to 15 minutes.
+
+Each run folder holds the per-student results (`students.jsonl.gz`), the database audit
+(`database.json`), replica counts every 3 seconds (`replicas.csv`), PostgreSQL connection
+states every 2 seconds (`postgres.jsonl`) and the application logs. Draw the charts with:
 
 ```bash
-export LOCUST_STUDENT_PASSWORD='replace-with-a-synthetic-password'
-python3 loadtest/prepare_users.py http://localhost:8080 400
-mkdir -p loadtest/results
-locust -f loadtest/locustfile.py --headless --host http://localhost:8080   --users 100 --spawn-rate 20 --run-time 8m --csv loadtest/results/small-fixed-100
+python3 loadtest/gke-pair/plot_matched.py experiments/gcp-10k-matched-2026-12-05
+python3 loadtest/gke-pair/plot_diagnosis.py experiments/gcp-10k-diagnosis-2026-12-06/run-r1/diag2
+python3 loadtest/gke-pair/plot_pool.py experiments/gcp-10k-pool-2026-12-06
+python3 loadtest/gke-pair/plot_locust.py experiments/gcp-10k-locust-2026-12-06
 ```
 
-Use the load balancer address for measurements across pods. For the opening surge, use
-`LOCUST_PEAK_USERS=200 LOCUST_PEAK_SECONDS=600 locust -f loadtest/registration_opening.py --headless --host URL`.
-This includes one minute each of quiet traffic and cooldown. Start with 10 users, then test 50,
-100 and 200 as in Phase 1. Extend the plateaus to 300 and 400 when comparing the larger VM.
-For a controlled comparison, use the same starting database snapshot or record the dataset
-size and test order with each result. The repeated workload targets 60% browsing and approximately 20% each for registration and
-dropping. This keeps a student's active registrations bounded and lets the workload run
-repeatedly against the same catalogue. Track actual request mix from Locust.
+PostgreSQL allows 200 connections (`infra/postgres-startup.sh.tftpl`). The VM applies the
+setting at every boot, so after changing it run `terraform apply` and reset the VM.
 
-For each run save per-action p95 latency, requests per second, errors, full-section rejections, GKE
-replica counts, and GKE/VM CPU and memory. Track disk I/O and connection or row-lock waits when
-diagnosing PostgreSQL. Compare steady-state results after the initial ramp and distinguish
-expected full-section rejections from transport failures. Run a separate contention check against the
-one-seat `DEMO100` section.
-
-### Designing for 10,000 arrivals
-
-If 10,000 students each submit one registration in 30 seconds, the write arrival rate is
-approximately 333 per second. A five-minute intake window changes that to about 33 per second.
-Size PostgreSQL from the measured CPU cost of a registration, disk commit latency, and the
-distribution of submissions across sections. An illustrative 25 ms of CPU per registration
-implies roughly 8.3 vCPU of demand at 333 writes/s, before adding headroom and reads.
-Start the scaled benchmark on `e2-standard-8` (8 vCPUs and 32 GB RAM). At a 70% CPU target
-and the same assumed cost, it would sustain roughly 224 registrations/s before accounting for
-other traffic. Measure CPU time per registration and p95 response time to decide if a larger VM
-is needed.
-
-Students receive an immediate result. The app confirms a seat after PostgreSQL commits or
-returns an error such as `409 SECTION_FULL`. Registration commands run synchronously, and
-PDF generation runs asynchronously after commit.
-
-Registrations for different sections lock different rows. Compare an opening burst spread
-across departments with a rush for a single popular section. In both cases, monitor PostgreSQL
-CPU, transaction duration, disk commit latency, and row-lock waits. Use those measurements to
-size the writer, cap total database connections, and decide whether caching catalogue reads
-or shortening the write transaction is the next improvement.
+The smaller local Locust files (`loadtest/locustfile.py`, `loadtest/registration_opening.py`)
+are the Phase 1 workloads for a single machine and are not used in the report.
 
 ## Quick Start
 

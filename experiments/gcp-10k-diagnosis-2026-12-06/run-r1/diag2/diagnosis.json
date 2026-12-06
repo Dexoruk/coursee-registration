@@ -1,0 +1,56 @@
+{
+  "pods": 2,
+  "dump_seconds": [
+    10,
+    20,
+    30,
+    40,
+    50
+  ],
+  "request_threads_per_dump_and_pod": {
+    "10": {
+      "Waiting for a connection: read login session": 42.5,
+      "Waiting for a connection: write login session": 58.0,
+      "Waiting for a connection: page or Quick Add query": 92.5,
+      "Holding a connection": 7.0
+    },
+    "20": {
+      "Waiting for a connection: read login session": 50.0,
+      "Waiting for a connection: write login session": 42.5,
+      "Waiting for a connection: page or Quick Add query": 99.5,
+      "Holding a connection": 8.0
+    },
+    "30": {
+      "Waiting for a connection: read login session": 47.0,
+      "Waiting for a connection: write login session": 48.0,
+      "Waiting for a connection: page or Quick Add query": 96.5,
+      "Holding a connection": 8.5
+    },
+    "40": {
+      "Waiting for a connection: read login session": 48.0,
+      "Waiting for a connection: write login session": 42.5,
+      "Waiting for a connection: page or Quick Add query": 100.5,
+      "Holding a connection": 9.0
+    },
+    "50": {
+      "Waiting for a connection: read login session": 41.0,
+      "Waiting for a connection: write login session": 46.0,
+      "Waiting for a connection: page or Quick Add query": 102.5,
+      "Holding a connection": 10.5
+    }
+  },
+  "thread_observations": {
+    "Waiting for a connection: read login session": 457,
+    "Waiting for a connection: write login session": 474,
+    "Waiting for a connection: page or Quick Add query": 983,
+    "Holding a connection": 86
+  },
+  "waiting_share_for_session": 0.486,
+  "postgres_first_60s_mean": {
+    "connections": 16.0,
+    "active": 1.27,
+    "idle_txn": 9.13,
+    "idle": 5.6,
+    "lock_wait": 1.03
+  }
+}
