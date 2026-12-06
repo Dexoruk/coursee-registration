@@ -39,7 +39,7 @@ POOL = __import__("os").environ.get("POOL") or {"c8": "8", "f2": "24", "fh": "24
 REPLICAS = 6 if MODE == "f6" else 2
 NAME = "burst-" + MODE
 SCHEMA = f"pool_dec06_{RUN}_{MODE}"
-IMAGE = ("us-central1-docker.pkg.dev/cmpe48a-registration-do26/course-reg-app/course-app"
+IMAGE = __import__("os").environ.get("IMAGE") or ("us-central1-docker.pkg.dev/cmpe48a-registration-do26/course-reg-app/course-app"
          "@sha256:8d2e12fe37d5427c0e4fd88030d1b9052a643edd726473264fc15b94d613b2b3")
 LOCUST = "us-central1-docker.pkg.dev/cmpe48a-registration-do26/course-reg-app/opening-locust:2.46.7"
 GROUP = "diag-dec06-"

@@ -22,7 +22,7 @@ from opening_run import control, get, k, log, ns, pin, put, repo, snapshot  # no
 RUN, MODE, NAME = exp.RUN, exp.MODE, exp.NAME
 exp.SCHEMA = f"locust_dec06_{RUN}_{MODE}"
 _unused = exp.out
-exp.out = repo / "experiments/gcp-10k-locust-2026-12-06" / f"round-{RUN}" / MODE
+exp.out = repo / __import__("os").environ.get("OUT_ROOT", "experiments/gcp-10k-locust-2026-12-06") / f"round-{RUN}" / MODE
 exp.out.mkdir(parents=True, exist_ok=True)
 out = exp.out
 try:
@@ -133,7 +133,7 @@ def main():
         for name, body in files(wl).items():
             (out / f"worker{shard}-{name}").write_text(body)
     stats = {r["Name"]: r for r in csv.DictReader((out / "locust_stats.csv").open())}
-    summary = {"mode": MODE, "pool_per_pod": int(exp.POOL), "driver": "locust 2.46.7 distributed (1 master, 4 workers)",
+    summary = {"mode": MODE, "pool_per_pod": int(exp.POOL), "app_image": exp.IMAGE, "driver": "locust 2.46.7 distributed (1 master, 4 workers)",
                "state_before_open": before, "requests": {}}
     for name, r in stats.items():
         summary["requests"][name] = {f: r.get(f) for f in (
