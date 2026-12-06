@@ -5,13 +5,11 @@ import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.nasr.model.*;
 import com.nasr.repository.*;
-import jakarta.persistence.EntityManager;
-import jakarta.persistence.PersistenceContext;
 import java.util.*;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.support.TransactionTemplate;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 @Service
@@ -24,9 +22,6 @@ public class QuickAddService {
   private final AddSubmissionRepository submissions;
   private final RegistrationService registration;
   private final ObjectMapper mapper;
-  private final TransactionTemplate tx;
-
-  @PersistenceContext private EntityManager entityManager;
 
   public record Choice(String department, String code, int section) {
     String course() {
@@ -38,12 +33,7 @@ public class QuickAddService {
 
   public record Result(Choice choice, String status, String message, Long registrationId) {}
 
-  /**
-   * Adds each choice in its own short transaction. A transaction locks the student row first and
-   * the section row last, right before the seat changes, and commits at once. So a popular
-   * section's row is locked only while one seat is taken, not while the rest of a student's batch
-   * is processed, and no transaction waits for a section lock while holding another one.
-   */
+  @Transactional
   public List<Result> add(String email, Batch batch) {
     if (batch == null
         || batch.requestId() == null
@@ -63,84 +53,71 @@ public class QuickAddService {
       throw new ResponseStatusException(
           HttpStatus.BAD_REQUEST, "Enter one to five complete course choices.");
     }
+    User student = users.findByEmailWithLock(email).orElseThrow();
+    String id = student.getId() + ":" + batch.requestId();
     String choices = json(batch.choices());
-    var replay = tx.execute(status -> saved(email, batch.requestId(), choices));
-    if (replay != null) {
-      return replay;
+    var previous = submissions.findById(id);
+    if (previous.isPresent()) {
+      if (!previous.get().getChoices().equals(choices)) {
+        throw new ResponseStatusException(HttpStatus.CONFLICT, "Submission has different choices.");
+      }
+      try {
+        return mapper.readValue(previous.get().getResults(), new TypeReference<List<Result>>() {});
+      } catch (JsonProcessingException e) {
+        throw new IllegalStateException("Invalid saved submission", e);
+      }
     }
 
+    // Every batch acquires section locks in the same order, even if two students enter reverse
+    // lists.
     var codes = batch.choices().stream().map(Choice::course).distinct().toList();
     var numbers = batch.choices().stream().map(Choice::section).distinct().toList();
     Map<String, SectionRepository.ChoiceId> candidates = new HashMap<>();
-    tx.executeWithoutResult(
-        status -> {
-          for (var match : sections.lookupChoices(TERM, codes, numbers)) {
-            candidates.put(match.course() + "." + match.number(), match);
-          }
-        });
+    for (var match : sections.lookupChoices(TERM, codes, numbers)) {
+      candidates.put(match.course() + "." + match.number(), match);
+    }
+    Map<Choice, Long> ids = new HashMap<>();
+    var requested = new TreeMap<Long, SectionRepository.ChoiceId>();
+    for (Choice choice : batch.choices()) {
+      var match = candidates.get(choice.course() + "." + choice.section());
+      if (match != null) {
+        ids.put(choice, match.id());
+        requested.put(match.id(), match);
+      }
+    }
+    // Fetch eligibility data before holding the first contested section lock.
+    courses.withPrerequisitesForCodes(codes);
+    List<Registration> active = registration.activeFor(student);
+    Map<Long, Section> locked = new HashMap<>();
+    for (var match : requested.values()) {
+      // Concurrent readers can all reject a sold-out section. If a drop has
+      // freed a seat meanwhile, the predicate fails and we take the write lock.
+      Optional<Section> readOnly = match.seats() <= 0 || match.consent()
+          ? sections.lockUnallocatableForRead(match.id()) : Optional.empty();
+      Section section = readOnly.orElseGet(() -> sections.findByIdWithLock(match.id()).orElseThrow());
+      locked.put(match.id(), section);
+    }
     List<Result> results = new ArrayList<>();
     for (Choice c : batch.choices()) {
-      var match = candidates.get(c.course() + "." + c.section());
-      results.add(
-          match == null
-              ? new Result(c, "UNKNOWN_SECTION", "Section not found.", null)
-              : tx.execute(status -> addOne(email, c, match)));
+      Section section = locked.get(ids.get(c));
+      if (section == null) {
+        results.add(new Result(c, "UNKNOWN_SECTION", "Section not found.", null));
+        continue;
+      }
+      try {
+        var saved = registration.registerLocked(student, section, active);
+        active.add(saved);
+        results.add(new Result(c, "ADDED", "Added to your course list.", saved.getId()));
+      } catch (ConsentRequiredException e) {
+        results.add(new Result(c, "CONSENT_REQUIRED", e.getMessage(), null));
+      } catch (SectionFullException e) {
+        results.add(new Result(c, "SECTION_FULL", e.getMessage(), null));
+      } catch (RegistrationEligibilityException e) {
+        results.add(new Result(c, "INELIGIBLE", e.getMessage(), null));
+      }
     }
-    return tx.execute(
-        status -> {
-          // A concurrent retry of the same request may have finished first: return its results.
-          var first = saved(email, batch.requestId(), choices);
-          if (first != null) {
-            return first;
-          }
-          User student = users.findByEmailWithLock(email).orElseThrow();
-          submissions.save(
-              new AddSubmission(student.getId() + ":" + batch.requestId(), choices, json(results)));
-          return results;
-        });
-  }
-
-  private List<Result> saved(String email, UUID requestId, String choices) {
-    User student = users.findByEmailWithLock(email).orElseThrow();
-    var previous = submissions.findById(student.getId() + ":" + requestId);
-    if (previous.isEmpty()) {
-      return null;
-    }
-    if (!previous.get().getChoices().equals(choices)) {
-      throw new ResponseStatusException(HttpStatus.CONFLICT, "Submission has different choices.");
-    }
-    try {
-      return mapper.readValue(previous.get().getResults(), new TypeReference<List<Result>>() {});
-    } catch (JsonProcessingException e) {
-      throw new IllegalStateException("Invalid saved submission", e);
-    }
-  }
-
-  private Result addOne(String email, Choice c, SectionRepository.ChoiceId match) {
-    // Read fresh rows: an entity kept from an earlier transaction may hold an old seat count.
-    entityManager.flush();
-    entityManager.clear();
-    User student = users.findByEmailWithLock(email).orElseThrow();
-    courses.withPrerequisitesForCodes(List.of(c.course()));
-    List<Registration> active = registration.activeFor(student);
-    // Concurrent readers can all reject a sold-out section. If a drop has freed a seat
-    // meanwhile, the predicate fails and we take the write lock.
-    Optional<Section> readOnly =
-        match.seats() <= 0 || match.consent()
-            ? sections.lockUnallocatableForRead(match.id())
-            : Optional.empty();
-    Section section =
-        readOnly.orElseGet(() -> sections.findByIdWithLock(match.id()).orElseThrow());
-    try {
-      var saved = registration.registerLocked(student, section, active);
-      return new Result(c, "ADDED", "Added to your course list.", saved.getId());
-    } catch (ConsentRequiredException e) {
-      return new Result(c, "CONSENT_REQUIRED", e.getMessage(), null);
-    } catch (SectionFullException e) {
-      return new Result(c, "SECTION_FULL", e.getMessage(), null);
-    } catch (RegistrationEligibilityException e) {
-      return new Result(c, "INELIGIBLE", e.getMessage(), null);
-    }
+    submissions.save(new AddSubmission(id, choices, json(results)));
+    return results;
   }
 
   private String json(Object value) {

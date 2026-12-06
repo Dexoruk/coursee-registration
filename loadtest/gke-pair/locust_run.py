@@ -32,7 +32,7 @@ except OSError:
     pass
 MASTER = f"locust-master-{MODE}"
 HOST = f"http://{NAME}.{ns}.svc.cluster.local"
-LEAD = 300       # seconds from launching Locust to the opening (spawn takes 100 s)
+LEAD = 300       # seconds from launching Locust to the opening (spawn takes 200 s)
 RUN_TIME = 520   # Locust run time, counted from its start (ends 220 s after the opening)
 
 
@@ -67,7 +67,7 @@ def launch(epoch):
     put(dict(apiVersion="v1", kind="Service", metadata={"name": MASTER},
              spec={"selector": {"app": MASTER}, "ports": [{"name": "locust", "port": 5557, "targetPort": 5557}]}))
     master = (f"locust -f /work/quick_add.py --master --headless --expect-workers 4 --expect-workers-max-wait 240 "
-              f"--users 10000 --spawn-rate 100 --run-time {RUN_TIME}s --stop-timeout 20 --host {HOST} "
+              f"--users 10000 --spawn-rate 50 --run-time {RUN_TIME}s --stop-timeout 20 --host {HOST} "
               f"--csv /tmp/out --csv-full-history --only-summary; "
               + dump_files("/tmp/out_stats.csv /tmp/out_stats_history.csv /tmp/out_failures.csv") + "; exit 0")
     job(MASTER, "load-a", master, "500m", "2Gi", epoch, {"app": MASTER, "locust-run": NAME})
@@ -116,11 +116,19 @@ def main():
         w = csv.writer(timeline, lineterminator="\n")
         w.writerow(["seconds_from_open", "desired", "total", "ready", "available"])
         while time.time() < epoch + RUN_TIME:
-            w.writerow([round(time.time() - epoch, 1), *exp.state()])
-            timeline.flush()
-            if time.time() > epoch + 180 and job_done(MASTER):
-                break
+            try:
+                w.writerow([round(time.time() - epoch, 1), *exp.state()])
+                timeline.flush()
+                if time.time() > epoch + 180 and job_done(MASTER):
+                    break
+            except subprocess.CalledProcessError as error:  # a failed API call must not end the run
+                log("kubectl failed during the opening:", error)
             time.sleep(3)
+    collect(epoch, before)
+
+
+def collect(epoch, before):
+    """Save Locust's statistics, the logs and the database audit, then remove the run."""
     deadline = time.time() + 300
     while not job_done(MASTER) and time.time() < deadline:
         time.sleep(5)
@@ -156,7 +164,16 @@ def main():
     time.sleep(30)
     k("delete", "hpa/" + NAME, "--ignore-not-found")
     k("scale", "deployment/" + NAME, "--replicas=6")
-    result = snapshot(control, out, "after", exp.SCHEMA)
+    for attempt in range(3):  # Autopilot can preempt the audit pod for a system pod
+        try:
+            result = snapshot(control, out, "after", exp.SCHEMA)
+            break
+        except RuntimeError as error:
+            if "failed before recording" not in str(error) or attempt == 2:
+                raise
+            log("audit job failed, retrying:", error)
+            job = f"audit-{out.parent.name}-{out.name}-after"
+            k("delete", "job/" + job, "configmap/" + job, "--ignore-not-found", "--wait=true")
     assert result["inconsistent_sections"] == 0 and result["confirmed"] + result["seats_left"] == 41965
     summary["final_students_with_seat"] = result["students_with_seat"]
     summary["confirmed_registrations"] = result["confirmed"]
@@ -171,4 +188,7 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    if sys.argv[3:] == ["collect"]:  # finish a run whose controller stopped after the launch
+        collect(int((out / "epoch.txt").read_text()), None)
+    else:
+        main()
