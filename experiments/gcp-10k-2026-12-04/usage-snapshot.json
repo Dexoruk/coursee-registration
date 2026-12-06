@@ -1,0 +1,17 @@
+{
+  "start_utc": "2026-12-04T16:04:40+00:00",
+  "queried_utc": "2026-12-04T16:21:34.089924+00:00",
+  "gke_sampled_requests": {
+    "vcpu_hours": 1.475,
+    "gib_hours": 2.48333
+  },
+  "cloud_run_billable_instance_seconds": 2692.84,
+  "cloud_run_request_count": 102353,
+  "cloud_run_response_classes": {
+    "2xx": 10912,
+    "4xx": 85954,
+    "5xx": 5487
+  },
+  "estimated_gke_pods_usd": 0.0779,
+  "estimated_cloud_run_usd": 0.1089
+}

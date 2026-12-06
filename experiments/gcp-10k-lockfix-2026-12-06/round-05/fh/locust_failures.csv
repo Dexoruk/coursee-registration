@@ -1,0 +1,3 @@
+Method,Name,Error,Occurrences,First Seen,Last Seen
+POST,Opening / Quick Add,"ReadTimeout(ReadTimeoutError(""HTTPConnectionPool(host='burst-fh.course-registration.svc.cluster.local', port=80): Read timed out. (read timeout=60)""))",889,2026-12-06T13:04:03Z,2026-12-06T13:04:59Z
+GET,Opening / preparation,CatchResponseError('Preparation page unavailable'),8240,2026-12-06T13:03:44Z,2026-12-06T13:04:36Z

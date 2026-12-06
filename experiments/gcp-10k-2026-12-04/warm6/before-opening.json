@@ -1,0 +1,32 @@
+{
+  "checked_utc": "2026-12-04T16:25:46.782439+00:00",
+  "service_ready_endpoints": 6,
+  "ready_replicas": 6,
+  "image": "bb69d19",
+  "pods": [
+    {
+      "name": "burst-warm6-667d7cd8db-562dg",
+      "ready_since": "2026-12-04T16:25:08Z"
+    },
+    {
+      "name": "burst-warm6-667d7cd8db-dwr96",
+      "ready_since": "2026-12-04T16:25:13Z"
+    },
+    {
+      "name": "burst-warm6-667d7cd8db-kbq6d",
+      "ready_since": "2026-12-04T16:25:13Z"
+    },
+    {
+      "name": "burst-warm6-667d7cd8db-knm8b",
+      "ready_since": "2026-12-04T16:25:03Z"
+    },
+    {
+      "name": "burst-warm6-667d7cd8db-pm7mg",
+      "ready_since": "2026-12-04T16:25:13Z"
+    },
+    {
+      "name": "burst-warm6-667d7cd8db-tbh87",
+      "ready_since": "2026-12-04T16:25:08Z"
+    }
+  ]
+}

@@ -1,0 +1,7 @@
+setup,mode,quick_add,folder,lock_wait_mean_0_60s,idle_txn_mean_0_60s,answer_within_60s,seat_at_end,registrations,page_requests,page_failures,add_requests,add_failures,add_median_s,add_p95_s,page_median_s,page_p95_s
+Fixed 2 pods,c8,old,gcp-10k-locust-2026-12-06/round-04/c8,0.83,9.17,1253,6587,27164,10000,3413,6587,3193,60.0,60.0,37.0,45.0
+Fixed 2 pods,c8,fixed,gcp-10k-lockfix-2026-12-06/round-05/c8,0.0,10.67,865,4013,16618,10000,5987,4013,2380,60.0,60.0,45.0,45.0
+Autoscaling 2-6,fh,old,gcp-10k-locust-2026-12-06/round-04/fh,1.1,9.23,807,3387,14046,10000,6613,3387,2073,60.0,60.0,45.0,45.0
+Autoscaling 2-6,fh,fixed,gcp-10k-lockfix-2026-12-06/round-05/fh,0.03,10.37,646,1760,7300,10000,8240,1760,889,60.0,60.0,45.0,45.0
+6 ready pods,f6,old,gcp-10k-locust-2026-12-06/round-03/f6,11.13,19.97,1304,9167,35373,10000,780,9220,1214,50.0,61.0,30.0,45.0
+6 ready pods,f6,fixed,gcp-10k-lockfix-2026-12-06/round-05/f6,0.28,30.66,1294,8585,33932,10000,1187,8813,5156,60.0,60.0,33.0,45.0

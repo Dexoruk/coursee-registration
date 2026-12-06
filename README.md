@@ -1,5 +1,7 @@
 # Course Registration System
 
+CMPE 48A uses the [student portal and opening experiment instructions](OPENING.md). Start the local preview with `docker compose -f compose.preview.yaml up --build -d` and open `http://localhost:8480`.
+
 A secure course registration system built with Spring Boot 3.x featuring dual authentication (session-based for web UI + JWT for REST API), concurrency-safe registration, and event-driven email notifications.
 
 ## Features
@@ -11,7 +13,7 @@ A secure course registration system built with Spring Boot 3.x featuring dual au
 - **Role-based Access Control** - STUDENT and REGISTRAR roles
 - **Business Rules**:
   - Prerequisite validation
-  - Automatic waitlisting when sections are full
+  - Immediate registration confirmation or a clear full-section rejection
   - Schedule conflict detection
   - Concurrency-safe seat management (pessimistic locking)
 - **Spring Integration** - Event-driven email notifications
@@ -26,6 +28,111 @@ A secure course registration system built with Spring Boot 3.x featuring dual au
 - H2 Database (dev/test)
 - Maven
 - JWT (jjwt)
+
+## CMPE 48A deployment
+
+This deployment adapts the [upstream Spring Boot project](https://github.com/nassimnasr/coursee-registration)
+through the [course project fork](https://github.com/Dexoruk/coursee-registration).
+
+Terraform provisions a dedicated VPC, a private PostgreSQL VM, GKE Autopilot, Artifact Registry,
+Secret Manager, Pub/Sub, and the second-generation confirmation function. The function writes
+one PDF per registration or drop to a private bucket. The web app looks up the owner before
+serving a PDF. PostgreSQL stores both registration data and web sessions, so either app pod
+can handle the next request.
+
+### Validate locally
+
+- Run `terraform -chdir=infra init -backend=false`, `terraform -chdir=infra validate`, and
+  `terraform -chdir=infra test`. The Terraform tests use mock providers.
+- Run `mvn clean verify` with Java 21. If a parent directory has a colon in its name, run Maven
+  from a temporary copy in a path without colons so Java can resolve its classpath.
+- Start the regular H2 profile for a quick local demo. For PostgreSQL, create a database owned
+  by a login named `registration`, set `SPRING_PROFILES_ACTIVE=cloud`, `DB_URL`, `DB_PASSWORD`,
+  `JWT_SECRET`, and `REGISTRAR_PASSWORD`, then run the packaged JAR. Flyway creates the schema
+  and sample catalogue. The registrar account is `registrar@example.invalid`. Receipts remain
+  disabled unless `RECEIPTS_ENABLED=true`.
+
+### Deploy to a selected GCP project
+
+Use a billing-enabled project and a GCP identity with permissions to manage the project resources,
+grant the workload its Secret Manager roles, and act as the deployment service accounts. The GKE add-on mounts runtime settings directly into pods. Set up
+a budget alert for the project in Cloud Billing and keep track of spend during the experiment.
+Terraform state contains generated demo credentials, so keep the state private.
+
+1. Authenticate `gcloud` and Application Default Credentials for Terraform. Install the GKE
+   credential plugin, kubectl, Docker, and Terraform. Copy `infra/terraform.tfvars.example` to
+   `infra/terraform.tfvars` and set the project ID. For the first benchmark, set
+   `db_machine_type = "e2-small"`.
+2. Run `terraform -chdir=infra init`, then `terraform -chdir=infra plan -out=course.tfplan`. Review the plan, then run
+   `terraform -chdir=infra apply course.tfplan`. Read `terraform -chdir=infra output -json deployment`
+   for the cluster, registry, and VM names.
+3. Run `gcloud auth configure-docker REGION-docker.pkg.dev`. Build and push with
+   `docker buildx build --platform linux/amd64 --tag IMAGE --push .`, where `IMAGE` is the
+   `image_repository` output plus `/course-app:VERSION`. Run `bash deploy/apply.sh IMAGE fixed`
+   for the fixed two-pod benchmark or `bash deploy/apply.sh IMAGE hpa` to enable two to six pods.
+4. Open the GKE portal on your computer with
+   `bash deploy/open-portal.sh cmpe48a-registration-do26`, then visit
+   [the student portal](http://127.0.0.1:8486/). The tunnel uses a temporary kubeconfig.
+   For load tests, send traffic from the project VPC to the internal load balancer.
+   Get its address from the course cluster with
+   `kubectl -n course-registration get service course-portal`.
+5. When grading and demos are finished, delete the `course-portal` Kubernetes Service first so GKE can release
+   its load balancer. Export any results or PDFs you need and empty the private receipts bucket
+   before destroying the infrastructure.
+
+### Reproducing the experiments
+
+All experiments use the same opening: 10,000 students who are already signed in arrive
+evenly over the first 60 seconds after registration opens. Each one loads the course list
+preparation page, thinks for 1 to 6 seconds, and sends one Quick Add with 4 or 5 choices.
+There are 1,200 sections with 41,965 seats. Every run gets its own PostgreSQL schema, which
+Flyway creates. The application pods run on one dedicated node and the load generators on
+two other nodes, all in `us-central1-a` next to the database VM. After each run, an audit
+counts the students with a confirmed seat in the database and checks that no section lost
+or gained seats.
+
+Requirements: the deployed infrastructure, `kubectl` pointed at the cluster
+(`gcloud container clusters get-credentials course-reg --region us-central1 --project PROJECT`),
+Python 3 with `matplotlib`, and `htpasswd` for the synthetic students' password hashes.
+The scripts pin the application image digest and the Locust image. Build the Locust image
+from `loadtest/` with
+`docker buildx build --platform linux/amd64 -t REGION-docker.pkg.dev/PROJECT/course-reg-app/opening-locust:2.46.7 --push loadtest`.
+The scripts use the project `cmpe48a-registration-do26`. Change `CLOUDSDK_CORE_PROJECT` in
+`loadtest/gke-pair/gke_control.py` and the image names in `opening_run.py` for another
+project.
+
+| Experiment | Command | Results |
+|---|---|---|
+| Main series: fixed 2 pods, HPA 2-6, 6 ready pods, 8 connections per pod | `POOL=8 python3 loadtest/gke-pair/opening_run.py ROUND c8` (also `fh` and `f6`) | `experiments/gcp-10k-matched-2026-12-05` (30 runs) |
+| Diagnosis: thread dumps and PostgreSQL samples, fixed 2 pods | `python3 loadtest/gke-pair/diagnosis_run.py r1` | `experiments/gcp-10k-diagnosis-2026-12-06` |
+| 8 against 24 database connections per pod | `bash loadtest/gke-pair/opening_series.sh` | `experiments/gcp-10k-pool-2026-12-06` |
+| Same opening driven by distributed Locust (1 master, 4 workers) | `POOL=8 python3 loadtest/gke-pair/locust_run.py 04 c8` (also `fh` and `f6`) | `experiments/gcp-10k-locust-2026-12-06` |
+| Quick Add with one transaction per choice (commit `28c07ea`, reverted) | `POOL=8 IMAGE=<image built from 28c07ea> OUT_ROOT=experiments/gcp-10k-lockfix-2026-12-06 python3 loadtest/gke-pair/locust_run.py 05 c8` (also `fh` and `f6`) | `experiments/gcp-10k-lockfix-2026-12-06` |
+
+Modes: `c8` is fixed 2 pods with 8 connections each; `f2`, `fh` and `f6` are fixed 2 pods,
+HPA 2 to 6 pods and 6 ready pods with 24 connections each. Set `POOL=8` to run `fh` and
+`f6` with 8 connections, as in the main series. `IMAGE` and `OUT_ROOT` choose another
+application image and results folder. Runs that did not count are kept under `excluded/`
+with the reason. Run one opening at a time: the runs share
+the application node and the database. One opening takes 10 to 15 minutes.
+
+Each run folder holds the per-student results (`students.jsonl.gz`), the database audit
+(`database.json`), replica counts every 3 seconds (`replicas.csv`), PostgreSQL connection
+states every 2 seconds (`postgres.jsonl`) and the application logs. Draw the charts with:
+
+```bash
+python3 loadtest/gke-pair/plot_matched.py experiments/gcp-10k-matched-2026-12-05
+python3 loadtest/gke-pair/plot_diagnosis.py experiments/gcp-10k-diagnosis-2026-12-06/run-r1/diag2
+python3 loadtest/gke-pair/plot_pool.py experiments/gcp-10k-pool-2026-12-06
+python3 loadtest/gke-pair/plot_locust.py experiments/gcp-10k-locust-2026-12-06
+python3 loadtest/gke-pair/plot_lockfix.py experiments/gcp-10k-locust-2026-12-06 experiments/gcp-10k-lockfix-2026-12-06
+```
+
+PostgreSQL allows 200 connections (`infra/postgres-startup.sh.tftpl`). The VM applies the
+setting at every boot, so after changing it run `terraform apply` and reset the VM.
+
+The smaller local Locust files (`loadtest/locustfile.py`, `loadtest/registration_opening.py`)
+are the Phase 1 workloads for a single machine and are not used in the report.
 
 ## Quick Start
 
@@ -137,12 +244,14 @@ The JWT filter is applied to `/api/**` endpoints, while the web filter chain han
 
 Registration uses **pessimistic locking** (`@Lock(LockModeType.PESSIMISTIC_WRITE)`) on the Section entity to prevent overbooking:
 
-1. When a student attempts to register, the system acquires a row-level lock on the section
+1. When a student attempts to register, PostgreSQL locks the student row and then the requested section row
 2. Checks current confirmed count vs capacity
-3. Either decrements seats (if capacity available) or waitlists the student
-4. Lock is released after transaction completes
+3. Saves the confirmed registration and decrements seats in the same transaction, or returns
+   `409 SECTION_FULL` when the section has reached capacity
+4. The locks release when the transaction ends
 
-This prevents race conditions where multiple concurrent requests could overbook a section.
+This prevents overbooking and lets overlapping requests from the same student see each
+other's schedule changes. Existing waitlist records are handled when a confirmed student drops.
 
 ### Event-Driven Notifications
 

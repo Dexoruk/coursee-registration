@@ -1,0 +1,401 @@
+@font-face {
+  font-family: PortalIcons;
+  src: url(portal-icons.woff2) format("woff2");
+  font-display: block;
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  background: #f5f6f7;
+  color: #242b32;
+  font:
+    14px Arial,
+    Helvetica,
+    sans-serif;
+}
+a {
+  color: #103b70;
+}
+button,
+input {
+  font: inherit;
+}
+button {
+  cursor: pointer;
+}
+.ic {
+  font: normal 1em PortalIcons;
+}
+.bar {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 39px;
+  padding: 0 14px;
+  background: #063462;
+  color: white;
+  border-bottom: 2px solid #818d9c;
+}
+.bar b {
+  font-size: 17px;
+}
+.bar strong,
+.navitem,
+.who,
+.bar a {
+  padding: 11px;
+  border-left: 1px solid #527391;
+  font-size: 12px;
+}
+.bar a,
+.bar .who {
+  margin-left: auto;
+  color: white;
+}
+.shell {
+  display: grid;
+  grid-template-columns: clamp(165px, 13vw, 235px) minmax(0, 1fr);
+  gap: 8px;
+  padding: 4px 8px 25px 4px;
+}
+.portal {
+  background: #e8e9e8;
+}
+aside {
+  font-size: 12px;
+}
+.identity,
+.id {
+  background: #495865;
+  color: white;
+  border: 1px solid #263544;
+  border-radius: 3px;
+  padding: 12px;
+}
+.identity {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  min-height: 78px;
+}
+.identity .ic {
+  font-size: 34px;
+  color: #dbe5ea;
+}
+.identity a,
+.identity button {
+  color: #fff;
+  font-size: 12px;
+}
+.identity form {
+  display: inline;
+}
+.identity button {
+  border: 0;
+  background: none;
+  text-decoration: underline;
+}
+.side > * {
+  display: block;
+  background: #e6ecf0;
+  padding: 10px;
+  border: 1px solid #a4abb1;
+}
+.dashboard {
+  background: #f7f8f9;
+  padding: 8px 16px 18px;
+  border: 1px solid #aaa;
+}
+.dashboard h2 {
+  font-size: 13px;
+  font-weight: normal;
+  border-bottom: 1px solid #d9dde0;
+  padding: 10px 5px;
+  margin: 6px 0 16px;
+}
+.dashboard section + section {
+  margin-top: 16px;
+}
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(119px, 1fr));
+  gap: 8px;
+  padding: 14px;
+  background: #d1d7dd;
+  border: 1px solid #8a9aae;
+  border-radius: 3px;
+  box-shadow: inset 0 1px 3px #afb8c2;
+}
+.tile {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 7px;
+  text-align: center;
+  padding: 12px 9px 10px;
+  min-height: 102px;
+  max-width: 155px;
+  background: #f5f8fa;
+  border: 1px solid #9da8b2;
+  border-radius: 3px;
+  color: #242b32;
+  font-size: 13px;
+  line-height: 1.35;
+  text-decoration: none;
+  box-shadow: 0 1px 2px #b0b7bc;
+}
+.tile:after {
+  content: "";
+  position: absolute;
+  top: 1px;
+  right: 1px;
+  border: 13px solid transparent;
+  border-top-color: var(--accent);
+  border-right-color: var(--accent);
+  opacity: 0.65;
+}
+.tile .ic {
+  font-size: 23px;
+  color: var(--accent);
+}
+a.tile:hover,
+a.tile:focus-visible {
+  border-color: #005897;
+  background: #e6f4ff;
+}
+.blue {
+  --accent: #009ee5;
+}
+.pink {
+  --accent: #e80074;
+}
+.green {
+  --accent: #2baf39;
+}
+.red {
+  --accent: #da2828;
+}
+.closed {
+  text-align: center;
+  color: #111;
+}
+.closed main {
+  padding: 20px 1.2vw;
+}
+.closed h1 {
+  font-size: 24px;
+  color: #e31619;
+  margin: 0 0 10px;
+}
+.closed h2 {
+  font-size: 18px;
+  color: navy;
+  margin: 35px auto 16px;
+}
+.closed a {
+  color: #101010;
+}
+.scroll {
+  overflow: auto;
+}
+table {
+  border-collapse: collapse;
+  width: 100%;
+  background: #fff;
+}
+td,
+th {
+  border: 1px solid #bac2c9;
+  padding: 6px;
+}
+.closed table {
+  min-width: 900px;
+  font-size: 11px;
+}
+.closed th {
+  background: #8ecaff;
+  font-weight: normal;
+}
+.closed tbody th,
+.closed thead td {
+  background: #243fa3;
+  color: white;
+}
+.closed td {
+  height: 27px;
+  background: #f7f7f7;
+}
+.prep main {
+  max-width: 1040px;
+  margin: 28px auto;
+  padding: 0 15px 40px;
+}
+.prep h1 {
+  font-size: 25px;
+  margin-bottom: 4px;
+}
+.prep h2 {
+  font-size: 15px;
+  background: #24458f;
+  color: white;
+  padding: 8px 12px;
+  margin: 23px 0 0;
+}
+.prep th {
+  text-align: left;
+  background: #dbeaf8;
+}
+.prep td,
+.prep th {
+  padding: 8px 10px;
+}
+.prep form input {
+  border: 1px solid #8996a7;
+  border-radius: 3px;
+  padding: 6px;
+  width: 100%;
+  min-width: 62px;
+  max-width: 160px;
+}
+.prep button {
+  background: #183f88;
+  color: white;
+  border: 0;
+  border-radius: 3px;
+  padding: 8px 24px;
+  margin: 10px 0;
+}
+.prep button:disabled {
+  opacity: 0.65;
+}
+.prep main > a {
+  display: inline-block;
+  margin-top: 8px;
+}
+.prep summary {
+  cursor: pointer;
+  color: #193d70;
+  padding: 10px 0;
+}
+.outcome {
+  width: 36%;
+}
+.ok {
+  color: #13612c;
+}
+.failed,
+#feedback {
+  color: #a3211c;
+}
+@media (max-width: 760px) {
+  .shell {
+    grid-template-columns: 1fr;
+  }
+  .portal aside,
+  .navitem {
+    display: none;
+  }
+  .bar {
+    gap: 6px;
+  }
+  .tiles {
+    grid-template-columns: repeat(auto-fill, minmax(105px, 1fr));
+    padding: 8px;
+  }
+  .tile {
+    min-height: 86px;
+  }
+  .dashboard {
+    padding: 5px 8px;
+  }
+  .bar span {
+    font-size: 11px;
+  }
+  .prep td {
+    padding: 4px;
+  }
+}
+.ic-archive::before {
+  content: "\f10d";
+}
+.ic-arrow-repeat::before {
+  content: "\f130";
+}
+.ic-bar-chart::before {
+  content: "\f17e";
+}
+.ic-calculator::before {
+  content: "\f1e0";
+}
+.ic-calendar-week::before {
+  content: "\f1f3";
+}
+.ic-calendar2::before {
+  content: "\f20c";
+}
+.ic-calendar3::before {
+  content: "\f214";
+}
+.ic-clipboard-check::before {
+  content: "\f28b";
+}
+.ic-diagram-3::before {
+  content: "\f2ee";
+}
+.ic-envelope::before {
+  content: "\f32f";
+}
+.ic-envelope-paper::before {
+  content: "\f73d";
+}
+.ic-file-earmark::before {
+  content: "\f392";
+}
+.ic-file-earmark-text::before {
+  content: "\f38b";
+}
+.ic-file-text::before {
+  content: "\f3b9";
+}
+.ic-graph-up::before {
+  content: "\f3f2";
+}
+.ic-house::before {
+  content: "\f425";
+}
+.ic-list::before {
+  content: "\f479";
+}
+.ic-list-ol::before {
+  content: "\f475";
+}
+.ic-mortarboard::before {
+  content: "\f6fe";
+}
+.ic-pen::before {
+  content: "\f4c8";
+}
+.ic-pencil-square::before {
+  content: "\f4ca";
+}
+.ic-people::before {
+  content: "\f4d0";
+}
+.ic-person-check::before {
+  content: "\f4d6";
+}
+.ic-person-circle::before {
+  content: "\f4d7";
+}
+.ic-person-vcard::before {
+  content: "\f8c9";
+}
+.ic-person-walking::before {
+  content: "\f8fa";
+}

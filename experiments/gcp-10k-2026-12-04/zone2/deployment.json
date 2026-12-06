@@ -1,0 +1,34 @@
+{
+  "image": "us-central1-docker.pkg.dev/cmpe48a-registration-do26/course-reg-app/course-app@sha256:14f6cd061d909bd6e42bcbf0a724ed6c5ec4c3887881071a50d752972f77d2a4",
+  "resources": {
+    "limits": {
+      "ephemeral-storage": "1Gi",
+      "memory": "1Gi"
+    },
+    "requests": {
+      "cpu": "500m",
+      "ephemeral-storage": "1Gi",
+      "memory": "1Gi"
+    }
+  },
+  "readiness": {
+    "failureThreshold": 12,
+    "httpGet": {
+      "path": "/health",
+      "port": "http",
+      "scheme": "HTTP"
+    },
+    "periodSeconds": 5,
+    "successThreshold": 1,
+    "timeoutSeconds": 2
+  },
+  "app_selector": {
+    "topology.kubernetes.io/zone": "us-central1-a"
+  },
+  "client_selector": {
+    "topology.kubernetes.io/zone": "us-central1-a"
+  },
+  "database_zone": "us-central1-a",
+  "initial_inventory": "dec04_tenk_zone2",
+  "hpa": null
+}

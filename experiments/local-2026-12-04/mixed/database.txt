@@ -1,0 +1,16 @@
+ code  | section_number | seats_available | confirmed
+-------+----------------+-----------------+-----------
+ ME120 |             39 |               0 |        35
+(1 row)
+
+ inconsistent_sections
+-----------------------
+                     0
+(1 row)
+
+     outcome      | count
+------------------+-------
+ ADDED            | 36235
+ CONSENT_REQUIRED |  1079
+ SECTION_FULL     |  6265
+(3 rows)

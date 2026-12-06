@@ -1,0 +1,11 @@
+{
+  "schema": "matched_dec05_b01_zone2",
+  "sections": 1200,
+  "initial_seats": 41965,
+  "seats_left": 5226,
+  "confirmed": 36739,
+  "inconsistent_sections": 0,
+  "students_with_seat": 9805,
+  "committed_batches": 10000,
+  "outbox_pending": 29539
+}

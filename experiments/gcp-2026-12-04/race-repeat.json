@@ -1,0 +1,44 @@
+{
+  "ADDED": {
+    "Request Count": "35",
+    "Failure Count": "0",
+    "50%": "0",
+    "95%": "0",
+    "99%": "0"
+  },
+  "Opening / Quick Add": {
+    "Request Count": "200",
+    "Failure Count": "0",
+    "50%": "5100",
+    "95%": "6400",
+    "99%": "7700"
+  },
+  "Opening / preparation": {
+    "Request Count": "200",
+    "Failure Count": "0",
+    "50%": "2900",
+    "95%": "7500",
+    "99%": "8700"
+  },
+  "SECTION_FULL": {
+    "Request Count": "165",
+    "Failure Count": "0",
+    "50%": "0",
+    "95%": "0",
+    "99%": "0"
+  },
+  "Setup / login page": {
+    "Request Count": "200",
+    "Failure Count": "0",
+    "50%": "20",
+    "95%": "28",
+    "99%": "750"
+  },
+  "Setup / sign in": {
+    "Request Count": "200",
+    "Failure Count": "0",
+    "50%": "110",
+    "95%": "160",
+    "99%": "590"
+  }
+}

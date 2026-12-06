@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <link rel="stylesheet" href="/css/portal.css" />
+    <title>Registration closed</title>
+  </head>
+  <body class="closed">
+    <main>
+      <h1>SERVICE IS CURRENTLY CLOSED</h1>
+      <a href="/">Main Page</a>
+      <h2>PROBABLE COURSE SCHEDULE</h2>
+      <div class="scroll">
+        <table aria-label="Empty weekly schedule">
+          <thead>
+            <tr>
+              <td></td>
+              <th
+                th:each="hour : ${#numbers.sequence(9,22)}"
+                th:text="|${hour}:00–${hour}:50|"
+              ></th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr
+              th:each="day : ${ {'Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'} }"
+            >
+              <th th:text="${day}"></th>
+              <td th:each="hour : ${#numbers.sequence(9,22)}"></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </main>
+  </body>
+</html>

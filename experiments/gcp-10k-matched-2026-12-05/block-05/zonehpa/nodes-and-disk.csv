@@ -1,0 +1,17 @@
+metric,role,seconds_from_open,value
+compute.googleapis.com/instance/disk/average_io_latency,postgres,-46.0,745.9846808837074
+compute.googleapis.com/instance/disk/average_io_latency,postgres,14.0,611.9345411244158
+compute.googleapis.com/instance/disk/average_io_latency,postgres,74.0,618.0788259386601
+compute.googleapis.com/instance/disk/average_io_latency,postgres,134.0,517.6947969650089
+kubernetes.io/node/cpu/allocatable_utilization,app,-46.0,0.06979294106857221
+kubernetes.io/node/cpu/allocatable_utilization,app,14.0,0.09820349292822188
+kubernetes.io/node/cpu/allocatable_utilization,app,74.0,0.4725620892685646
+kubernetes.io/node/cpu/allocatable_utilization,app,134.0,0.5108049768440762
+kubernetes.io/node/cpu/allocatable_utilization,load-a,-46.0,0.05697726296927454
+kubernetes.io/node/cpu/allocatable_utilization,load-a,14.0,0.054409914986698144
+kubernetes.io/node/cpu/allocatable_utilization,load-a,74.0,0.08190809083148932
+kubernetes.io/node/cpu/allocatable_utilization,load-a,134.0,0.06256486531284461
+kubernetes.io/node/cpu/allocatable_utilization,load-b,-46.0,0.049476567285149146
+kubernetes.io/node/cpu/allocatable_utilization,load-b,14.0,0.05824814865750511
+kubernetes.io/node/cpu/allocatable_utilization,load-b,74.0,0.08553616869648761
+kubernetes.io/node/cpu/allocatable_utilization,load-b,134.0,0.06145081123010307

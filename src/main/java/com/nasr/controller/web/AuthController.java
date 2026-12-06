@@ -59,12 +59,18 @@ public class AuthController {
         }
     }
 
+    @org.springframework.beans.factory.annotation.Value("${spring.profiles.active:}")
+    private String profiles;
+
     @GetMapping("/")
     public String home(Authentication authentication, Model model) {
         if (authentication != null) {
-            model.addAttribute("name", authentication.getName());
-            model.addAttribute("authorities", authentication.getAuthorities());
+            var user = userService.findByEmail(authentication.getName());
+            model.addAttribute("name", user.getName());
+            model.addAttribute("studentId", user.getId());
+            model.addAttribute("registrar", user.getRole() == com.nasr.model.UserRole.REGISTRAR);
         }
+        model.addAttribute("preview", java.util.Arrays.asList(profiles.split(",")).contains("preview"));
         return "index";
     }
 

@@ -1,0 +1,60 @@
+{
+  "project": "cmpe48a-registration-do26",
+  "cluster": "course-reg",
+  "namespace": "course-registration",
+  "zone": "us-central1-a",
+  "blocks": 10,
+  "arrival_window_seconds": 60,
+  "signed_in_students_per_run": 10000,
+  "planned_choices_per_run": 45000,
+  "choices_per_student": [
+    4,
+    5
+  ],
+  "post_page_think_time_seconds": [
+    1,
+    6
+  ],
+  "retries_after_open": 0,
+  "app_image": "us-central1-docker.pkg.dev/cmpe48a-registration-do26/course-reg-app/course-app@sha256:8d2e12fe37d5427c0e4fd88030d1b9052a643edd726473264fc15b94d613b2b3",
+  "app_resources": {
+    "limits": {
+      "ephemeral-storage": "1Gi",
+      "memory": "1Gi"
+    },
+    "requests": {
+      "cpu": "500m",
+      "ephemeral-storage": "1Gi",
+      "memory": "1Gi"
+    }
+  },
+  "application_node_count": 1,
+  "load_generator_node_count": 2,
+  "worker_shards": {
+    "load-a": [
+      0,
+      1
+    ],
+    "load-b": [
+      2,
+      3
+    ]
+  },
+  "worker_cpu_request": 2,
+  "worker_memory_request": "3Gi",
+  "postgres_machine_type": "e2-small",
+  "postgres_instance_id": "631390990476731880",
+  "initial_seats": 41965,
+  "sections": 1200,
+  "post_login_idle_seconds": 75,
+  "primary_measure": "Distinct students seeing at least one ADDED result before 60000 ms",
+  "final_measure": "Distinct students with a confirmed registration in the audited database",
+  "calculation": "One summary per run; arithmetic mean and observed extrema across ten runs per configuration. Compare configurations within each block.",
+  "receipt_handling": "Enabled during load. The application outbox is drained after measurement before the next run.",
+  "placement_check": "App pods, including HPA additions, must match the application anchor hostname. Each pair of worker shards must match its own anchor hostname. All three hostnames must match nodes.json across blocks.",
+  "interruptions": [
+    "Block 7: reauthentication before the fixed-6 opening. The application processes and the standard login and settling sequence were started fresh before any measured requests.",
+    "Block 8: a transient API timeout during the fixed-2 post-run receipt check. The check continued independently from the completed workload.",
+    "Block 10: GCP session interruption after the fixed-2 workload. The fixed-6 opening was 8 h 16 min after the fixed-2 opening. Fixed-6 and autoscaling ran after access was restored. The same three anchor node names were verified after the interruption."
+  ]
+}

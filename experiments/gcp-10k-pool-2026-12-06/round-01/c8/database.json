@@ -1,0 +1,11 @@
+{
+  "schema": "pool_dec06_01_c8",
+  "sections": 1200,
+  "initial_seats": 41965,
+  "seats_left": 19662,
+  "confirmed": 22303,
+  "inconsistent_sections": 0,
+  "students_with_seat": 5384,
+  "committed_batches": 5384,
+  "outbox_pending": 0
+}

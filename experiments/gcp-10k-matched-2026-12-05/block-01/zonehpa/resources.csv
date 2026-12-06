@@ -1,0 +1,65 @@
+metric,resource,metric_labels,utc,value,unit
+kubernetes.io/container/cpu/core_usage_time,burst-zonehpa-77d7d9c5c4-5fkwd,{},2026-12-05T09:43:30+00:00,0.49080648092294155,CPU cores
+kubernetes.io/container/cpu/core_usage_time,burst-zonehpa-77d7d9c5c4-5fkwd,{},2026-12-05T09:42:30+00:00,0.7732353713618352,CPU cores
+kubernetes.io/container/cpu/core_usage_time,burst-zonehpa-77d7d9c5c4-5fkwd,{},2026-12-05T09:41:30+00:00,0.6305746968929531,CPU cores
+kubernetes.io/container/cpu/core_usage_time,burst-zonehpa-77d7d9c5c4-5fkwd,{},2026-12-05T09:40:30+00:00,0.21302376089308006,CPU cores
+kubernetes.io/container/cpu/core_usage_time,burst-zonehpa-77d7d9c5c4-9wbfw,{},2026-12-05T09:43:30+00:00,0.012257388232134877,CPU cores
+kubernetes.io/container/cpu/core_usage_time,burst-zonehpa-77d7d9c5c4-9wbfw,{},2026-12-05T09:42:30+00:00,0.34130725266641415,CPU cores
+kubernetes.io/container/cpu/core_usage_time,burst-zonehpa-77d7d9c5c4-9wbfw,{},2026-12-05T09:41:30+00:00,0.2770731892606398,CPU cores
+kubernetes.io/container/cpu/core_usage_time,burst-zonehpa-77d7d9c5c4-hc7rf,{},2026-12-05T09:43:30+00:00,0.4972589919975794,CPU cores
+kubernetes.io/container/cpu/core_usage_time,burst-zonehpa-77d7d9c5c4-hc7rf,{},2026-12-05T09:42:30+00:00,0.6635172905787632,CPU cores
+kubernetes.io/container/cpu/core_usage_time,burst-zonehpa-77d7d9c5c4-hc7rf,{},2026-12-05T09:41:30+00:00,0.5528736862170595,CPU cores
+kubernetes.io/container/cpu/core_usage_time,burst-zonehpa-77d7d9c5c4-hc7rf,{},2026-12-05T09:40:30+00:00,0.20668216758821908,CPU cores
+kubernetes.io/container/cpu/core_usage_time,burst-zonehpa-77d7d9c5c4-lwq62,{},2026-12-05T09:43:30+00:00,0.01331130807669337,CPU cores
+kubernetes.io/container/cpu/core_usage_time,burst-zonehpa-77d7d9c5c4-lwq62,{},2026-12-05T09:42:30+00:00,0.3397696934442548,CPU cores
+kubernetes.io/container/cpu/core_usage_time,burst-zonehpa-77d7d9c5c4-lwq62,{},2026-12-05T09:41:30+00:00,0.27918398033135533,CPU cores
+kubernetes.io/container/cpu/core_usage_time,burst-zonehpa-77d7d9c5c4-qf75s,{},2026-12-05T09:43:30+00:00,0.07499102645791271,CPU cores
+kubernetes.io/container/cpu/core_usage_time,burst-zonehpa-77d7d9c5c4-qf75s,{},2026-12-05T09:42:30+00:00,0.4183701661736527,CPU cores
+kubernetes.io/container/cpu/core_usage_time,burst-zonehpa-77d7d9c5c4-qf75s,{},2026-12-05T09:41:30+00:00,0.18051206856534074,CPU cores
+kubernetes.io/container/cpu/core_usage_time,burst-zonehpa-77d7d9c5c4-sc896,{},2026-12-05T09:43:30+00:00,0.012838032672913021,CPU cores
+kubernetes.io/container/cpu/core_usage_time,burst-zonehpa-77d7d9c5c4-sc896,{},2026-12-05T09:42:30+00:00,0.42462268171903744,CPU cores
+kubernetes.io/container/cpu/core_usage_time,burst-zonehpa-77d7d9c5c4-sc896,{},2026-12-05T09:41:30+00:00,0.21310269010775942,CPU cores
+kubernetes.io/container/memory/used_bytes,burst-zonehpa-77d7d9c5c4-5fkwd,{'memory_type': 'evictable'},2026-12-05T09:43:30+00:00,0.0,bytes
+kubernetes.io/container/memory/used_bytes,burst-zonehpa-77d7d9c5c4-5fkwd,{'memory_type': 'evictable'},2026-12-05T09:42:30+00:00,0.0,bytes
+kubernetes.io/container/memory/used_bytes,burst-zonehpa-77d7d9c5c4-5fkwd,{'memory_type': 'evictable'},2026-12-05T09:41:30+00:00,0.0,bytes
+kubernetes.io/container/memory/used_bytes,burst-zonehpa-77d7d9c5c4-5fkwd,{'memory_type': 'evictable'},2026-12-05T09:40:30+00:00,0.0,bytes
+kubernetes.io/container/memory/used_bytes,burst-zonehpa-77d7d9c5c4-5fkwd,{'memory_type': 'non-evictable'},2026-12-05T09:43:30+00:00,695369728.0,bytes
+kubernetes.io/container/memory/used_bytes,burst-zonehpa-77d7d9c5c4-5fkwd,{'memory_type': 'non-evictable'},2026-12-05T09:42:30+00:00,726142976.0,bytes
+kubernetes.io/container/memory/used_bytes,burst-zonehpa-77d7d9c5c4-5fkwd,{'memory_type': 'non-evictable'},2026-12-05T09:41:30+00:00,589987840.0,bytes
+kubernetes.io/container/memory/used_bytes,burst-zonehpa-77d7d9c5c4-5fkwd,{'memory_type': 'non-evictable'},2026-12-05T09:40:30+00:00,362426368.0,bytes
+kubernetes.io/container/memory/used_bytes,burst-zonehpa-77d7d9c5c4-9wbfw,{'memory_type': 'evictable'},2026-12-05T09:43:30+00:00,0.0,bytes
+kubernetes.io/container/memory/used_bytes,burst-zonehpa-77d7d9c5c4-9wbfw,{'memory_type': 'evictable'},2026-12-05T09:42:30+00:00,0.0,bytes
+kubernetes.io/container/memory/used_bytes,burst-zonehpa-77d7d9c5c4-9wbfw,{'memory_type': 'evictable'},2026-12-05T09:41:30+00:00,0.0,bytes
+kubernetes.io/container/memory/used_bytes,burst-zonehpa-77d7d9c5c4-9wbfw,{'memory_type': 'non-evictable'},2026-12-05T09:43:30+00:00,314990592.0,bytes
+kubernetes.io/container/memory/used_bytes,burst-zonehpa-77d7d9c5c4-9wbfw,{'memory_type': 'non-evictable'},2026-12-05T09:42:30+00:00,312541184.0,bytes
+kubernetes.io/container/memory/used_bytes,burst-zonehpa-77d7d9c5c4-9wbfw,{'memory_type': 'non-evictable'},2026-12-05T09:41:30+00:00,69754880.0,bytes
+kubernetes.io/container/memory/used_bytes,burst-zonehpa-77d7d9c5c4-hc7rf,{'memory_type': 'evictable'},2026-12-05T09:43:30+00:00,0.0,bytes
+kubernetes.io/container/memory/used_bytes,burst-zonehpa-77d7d9c5c4-hc7rf,{'memory_type': 'evictable'},2026-12-05T09:42:30+00:00,0.0,bytes
+kubernetes.io/container/memory/used_bytes,burst-zonehpa-77d7d9c5c4-hc7rf,{'memory_type': 'evictable'},2026-12-05T09:41:30+00:00,0.0,bytes
+kubernetes.io/container/memory/used_bytes,burst-zonehpa-77d7d9c5c4-hc7rf,{'memory_type': 'evictable'},2026-12-05T09:40:30+00:00,0.0,bytes
+kubernetes.io/container/memory/used_bytes,burst-zonehpa-77d7d9c5c4-hc7rf,{'memory_type': 'non-evictable'},2026-12-05T09:43:30+00:00,596971520.0,bytes
+kubernetes.io/container/memory/used_bytes,burst-zonehpa-77d7d9c5c4-hc7rf,{'memory_type': 'non-evictable'},2026-12-05T09:42:30+00:00,629739520.0,bytes
+kubernetes.io/container/memory/used_bytes,burst-zonehpa-77d7d9c5c4-hc7rf,{'memory_type': 'non-evictable'},2026-12-05T09:41:30+00:00,550817792.0,bytes
+kubernetes.io/container/memory/used_bytes,burst-zonehpa-77d7d9c5c4-hc7rf,{'memory_type': 'non-evictable'},2026-12-05T09:40:30+00:00,343285760.0,bytes
+kubernetes.io/container/memory/used_bytes,burst-zonehpa-77d7d9c5c4-lwq62,{'memory_type': 'evictable'},2026-12-05T09:43:30+00:00,0.0,bytes
+kubernetes.io/container/memory/used_bytes,burst-zonehpa-77d7d9c5c4-lwq62,{'memory_type': 'evictable'},2026-12-05T09:42:30+00:00,0.0,bytes
+kubernetes.io/container/memory/used_bytes,burst-zonehpa-77d7d9c5c4-lwq62,{'memory_type': 'evictable'},2026-12-05T09:41:30+00:00,0.0,bytes
+kubernetes.io/container/memory/used_bytes,burst-zonehpa-77d7d9c5c4-lwq62,{'memory_type': 'non-evictable'},2026-12-05T09:43:30+00:00,309895168.0,bytes
+kubernetes.io/container/memory/used_bytes,burst-zonehpa-77d7d9c5c4-lwq62,{'memory_type': 'non-evictable'},2026-12-05T09:42:30+00:00,305688576.0,bytes
+kubernetes.io/container/memory/used_bytes,burst-zonehpa-77d7d9c5c4-lwq62,{'memory_type': 'non-evictable'},2026-12-05T09:41:30+00:00,69844992.0,bytes
+kubernetes.io/container/memory/used_bytes,burst-zonehpa-77d7d9c5c4-qf75s,{'memory_type': 'evictable'},2026-12-05T09:43:30+00:00,0.0,bytes
+kubernetes.io/container/memory/used_bytes,burst-zonehpa-77d7d9c5c4-qf75s,{'memory_type': 'evictable'},2026-12-05T09:42:30+00:00,0.0,bytes
+kubernetes.io/container/memory/used_bytes,burst-zonehpa-77d7d9c5c4-qf75s,{'memory_type': 'non-evictable'},2026-12-05T09:43:30+00:00,316559360.0,bytes
+kubernetes.io/container/memory/used_bytes,burst-zonehpa-77d7d9c5c4-qf75s,{'memory_type': 'non-evictable'},2026-12-05T09:42:30+00:00,268603392.0,bytes
+kubernetes.io/container/memory/used_bytes,burst-zonehpa-77d7d9c5c4-sc896,{'memory_type': 'evictable'},2026-12-05T09:43:30+00:00,0.0,bytes
+kubernetes.io/container/memory/used_bytes,burst-zonehpa-77d7d9c5c4-sc896,{'memory_type': 'evictable'},2026-12-05T09:42:30+00:00,0.0,bytes
+kubernetes.io/container/memory/used_bytes,burst-zonehpa-77d7d9c5c4-sc896,{'memory_type': 'non-evictable'},2026-12-05T09:43:30+00:00,329146368.0,bytes
+kubernetes.io/container/memory/used_bytes,burst-zonehpa-77d7d9c5c4-sc896,{'memory_type': 'non-evictable'},2026-12-05T09:42:30+00:00,326410240.0,bytes
+compute.googleapis.com/instance/cpu/utilization,631390990476731880,{'instance_name': 'course-reg-db'},2026-12-05T09:43:30+00:00,1.0520195601567746,CPU fraction
+compute.googleapis.com/instance/cpu/utilization,631390990476731880,{'instance_name': 'course-reg-db'},2026-12-05T09:42:30+00:00,1.221994164739984,CPU fraction
+compute.googleapis.com/instance/cpu/utilization,631390990476731880,{'instance_name': 'course-reg-db'},2026-12-05T09:41:30+00:00,0.4998940047467537,CPU fraction
+compute.googleapis.com/instance/cpu/utilization,631390990476731880,{'instance_name': 'course-reg-db'},2026-12-05T09:40:30+00:00,0.14425647268811492,CPU fraction
+agent.googleapis.com/memory/percent_used,631390990476731880,{'state': 'used'},2026-12-05T09:43:30+00:00,30.901672173825972,percent
+agent.googleapis.com/memory/percent_used,631390990476731880,{'state': 'used'},2026-12-05T09:42:30+00:00,30.695827505282804,percent
+agent.googleapis.com/memory/percent_used,631390990476731880,{'state': 'used'},2026-12-05T09:41:30+00:00,28.966317846613826,percent
+agent.googleapis.com/memory/percent_used,631390990476731880,{'state': 'used'},2026-12-05T09:40:30+00:00,28.58059331703886,percent

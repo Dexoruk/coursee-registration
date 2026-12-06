@@ -1,0 +1,6 @@
+action,course,section_id,status,distinct_registration_files
+Drop,CMPE150,38,CANCELLED,1
+Register,CMPE150,38,CONFIRMED,1
+Register,EE212,44,CONFIRMED,1
+Register,ME120,1173,CONFIRMED,35
+Register,ME120,1203,CONFIRMED,35

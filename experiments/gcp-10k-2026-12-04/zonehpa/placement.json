@@ -1,0 +1,100 @@
+{
+  "burst-zonehpa-77c4ccfdf7-jsr5h": {
+    "role": "app",
+    "node": "gk3-course-reg-nap-s2uopfv5-06d2550b-m8gq",
+    "zone": "us-central1-a",
+    "initial": true,
+    "first_observed": "2026-12-04T23:15:51.075214+00:00"
+  },
+  "burst-zonehpa-77c4ccfdf7-x79k7": {
+    "role": "app",
+    "node": "gk3-course-reg-nap-kq0c633f-40718e7e-x2mx",
+    "zone": "us-central1-a",
+    "initial": true,
+    "first_observed": "2026-12-04T23:15:51.959773+00:00"
+  },
+  "burst-zonehpa-load-0-9gqwl": {
+    "role": "client",
+    "node": "gk3-course-reg-nap-kq0c633f-40718e7e-x2mx",
+    "zone": "us-central1-a",
+    "initial": true,
+    "first_observed": "2026-12-04T23:15:53.170414+00:00"
+  },
+  "burst-zonehpa-load-1-jq9jm": {
+    "role": "client",
+    "node": "gk3-course-reg-nap-kq0c633f-40718e7e-x2mx",
+    "zone": "us-central1-a",
+    "initial": true,
+    "first_observed": "2026-12-04T23:15:53.170727+00:00"
+  },
+  "burst-zonehpa-load-2-qjczt": {
+    "role": "client",
+    "node": "gk3-course-reg-nap-kq0c633f-40718e7e-x2mx",
+    "zone": "us-central1-a",
+    "initial": true,
+    "first_observed": "2026-12-04T23:15:53.170840+00:00"
+  },
+  "burst-zonehpa-load-3-rgqpl": {
+    "role": "client",
+    "node": "gk3-course-reg-nap-kq0c633f-40718e7e-zbbn",
+    "zone": "us-central1-a",
+    "initial": true,
+    "first_observed": "2026-12-04T23:15:53.896639+00:00"
+  },
+  "burst-zonehpa-77c4ccfdf7-4pf2q": {
+    "role": "app",
+    "node": "gk3-course-reg-nap-kq0c633f-40718e7e-zbbn",
+    "zone": "us-central1-a",
+    "initial": false,
+    "first_observed": "2026-12-04T23:16:14.666592+00:00"
+  },
+  "burst-zonehpa-77c4ccfdf7-57l5m": {
+    "role": "app",
+    "node": "gk3-course-reg-nap-kq0c633f-40718e7e-dvhp",
+    "zone": "us-central1-a",
+    "initial": false,
+    "first_observed": "2026-12-04T23:16:34.061396+00:00"
+  },
+  "burst-zonehpa-77c4ccfdf7-c59m9": {
+    "role": "app",
+    "node": "gk3-course-reg-nap-kq0c633f-40718e7e-dvhp",
+    "zone": "us-central1-a",
+    "initial": false,
+    "first_observed": "2026-12-04T23:16:34.063117+00:00"
+  },
+  "burst-zonehpa-77c4ccfdf7-qxnfj": {
+    "role": "app",
+    "node": "gk3-course-reg-nap-kq0c633f-40718e7e-zbbn",
+    "zone": "us-central1-a",
+    "initial": false,
+    "first_observed": "2026-12-04T23:16:34.063354+00:00"
+  },
+  "burst-zonehpa-77c4ccfdf7-hn9vg": {
+    "role": "app",
+    "node": "gk3-course-reg-nap-kq0c633f-40718e7e-x2mx",
+    "zone": "us-central1-a",
+    "initial": false,
+    "first_observed": "2026-12-04T23:18:36.769956+00:00"
+  },
+  "burst-zonehpa-77c4ccfdf7-ns4vk": {
+    "role": "app",
+    "node": "gk3-course-reg-nap-kq0c633f-40718e7e-x2mx",
+    "zone": "us-central1-a",
+    "initial": false,
+    "first_observed": "2026-12-04T23:18:36.770829+00:00"
+  },
+  "burst-zonehpa-77c4ccfdf7-fjghc": {
+    "role": "app",
+    "node": "gk3-course-reg-nap-kq0c633f-40718e7e-x2mx",
+    "zone": "us-central1-a",
+    "initial": false,
+    "first_observed": "2026-12-04T23:18:49.859436+00:00"
+  },
+  "burst-zonehpa-77c4ccfdf7-vjkdn": {
+    "role": "app",
+    "node": "gk3-course-reg-nap-kq0c633f-40718e7e-x2mx",
+    "zone": "us-central1-a",
+    "initial": false,
+    "first_observed": "2026-12-04T23:18:49.860070+00:00"
+  }
+}

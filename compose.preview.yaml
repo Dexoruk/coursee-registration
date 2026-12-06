@@ -1,0 +1,40 @@
+name: cmpe48a-preview
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: registration
+      POSTGRES_USER: registration
+      POSTGRES_HOST_AUTH_METHOD: trust
+    networks: [database]
+    volumes: [preview-data:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "registration"]
+      interval: 3s
+      timeout: 2s
+      retries: 30
+  app:
+    build: .
+    ports: ["127.0.0.1:${PREVIEW_PORT:-8480}:8080"]
+    networks: [database, web]
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      SPRING_PROFILES_ACTIVE: cloud,preview
+      DB_URL: jdbc:postgresql://db:5432/registration
+      DB_PASSWORD: ""
+      REGISTRATION_OPENS_AT: "${REGISTRATION_OPENS_AT:-}"
+      RECEIPTS_ENABLED: "false"
+    entrypoint: ["/bin/sh", "-ec"]
+    command:
+      - |
+        export JWT_SECRET=$$(head -c 48 /dev/urandom | base64)
+        export REGISTRAR_PASSWORD=$$(head -c 36 /dev/urandom | base64)
+        exec java -XX:MaxRAMPercentage=65 -jar /app/application.jar
+networks:
+  database:
+    internal: true
+  web: {}
+volumes:
+  preview-data: {}

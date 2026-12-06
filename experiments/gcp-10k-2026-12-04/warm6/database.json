@@ -1,0 +1,11 @@
+{
+  "schema": "dec04_tenk_warm6",
+  "sections": 1200,
+  "initial_seats": 41965,
+  "seats_left": 18851,
+  "confirmed": 23114,
+  "inconsistent_sections": 0,
+  "students_with_seat": 5581,
+  "committed_batches": 5581,
+  "outbox_pending": 7770
+}

@@ -4,7 +4,6 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.integration.handler.AbstractMessageHandler;
 import org.springframework.messaging.Message;
-import org.springframework.messaging.MessageHandler;
 import org.springframework.stereotype.Component;
 
 /**
@@ -15,10 +14,6 @@ import org.springframework.stereotype.Component;
 @ConditionalOnProperty(name = "spring.mail.host", havingValue = "none", matchIfMissing = false)
 @Slf4j
 public class LoggingEmailAdapter extends AbstractMessageHandler {
-
-    public LoggingEmailAdapter() {
-        setOutputChannel(null);
-    }
 
     @Override
     protected void handleMessageInternal(Message<?> message) {

@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <link rel="stylesheet" href="/css/portal.css" />
+    <meta name="_csrf" th:content="${_csrf.token}" />
+    <title>Course List Preparation</title>
+  </head>
+  <body class="prep">
+    <header class="bar">
+      <b>◉ &nbsp; BUIS</b><span>CMPE 48A demo</span><a href="/">Main Page</a>
+    </header>
+    <main>
+      <h1>Course List Preparation</h1>
+      <p>Fall 2026 · Faculty of Engineering</p>
+      <h2>Courses Selected</h2>
+      <div class="scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>Code.Section</th>
+              <th>Title</th>
+              <th>Credits</th>
+              <th>Schedule</th>
+            </tr>
+          </thead>
+          <tbody id="selected">
+            <tr th:each="r : ${schedule}">
+              <td
+                th:text="|${r.section.course.code}.${#numbers.formatInteger(r.section.sectionNumber,2)}|"
+              ></td>
+              <td th:text="${r.section.course.title}"></td>
+              <td th:text="${r.section.course.credits}"></td>
+              <td
+                th:text="|${r.section.dayOfWeek} ${r.section.startTime}|"
+              ></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <a href="/my-courses">Manage courses and confirmation files</a>
+      <h2>Quick Add Menu</h2>
+      <form id="batch" th:attr="data-student=${studentId}">
+        <div class="scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>Abbreviation</th>
+                <th>Course code</th>
+                <th>Section</th>
+                <th>Result</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr th:each="i : ${#numbers.sequence(1,5)}">
+                <td>
+                  <input
+                    aria-label="Department"
+                    name="dept"
+                    maxlength="5"
+                    placeholder="CMPE"
+                  />
+                </td>
+                <td>
+                  <input
+                    aria-label="Course code"
+                    name="code"
+                    maxlength="4"
+                    placeholder="150"
+                  />
+                </td>
+                <td>
+                  <input
+                    aria-label="Section"
+                    name="section"
+                    type="number"
+                    min="1"
+                    max="40"
+                    value="1"
+                  />
+                </td>
+                <td class="outcome" aria-live="polite"></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <button id="send">Quick Add</button>
+        <p id="feedback" role="status"></p>
+      </form>
+      <a href="/courses/catalogue" target="_blank" rel="noopener">Engineering course catalogue (opens in a new tab)</a>
+    </main>
+    <script defer src="/js/preparation.js"></script>
+  </body>
+</html>

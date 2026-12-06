@@ -1,0 +1,72 @@
+{
+  "burst-zone6-797c85d875-5h8zg": {
+    "role": "app",
+    "node": "gk3-course-reg-nap-kq0c633f-40718e7e-x2mx",
+    "zone": "us-central1-a",
+    "initial": true,
+    "first_observed": "2026-12-04T23:25:58.925147+00:00"
+  },
+  "burst-zone6-797c85d875-7jnxg": {
+    "role": "app",
+    "node": "gk3-course-reg-nap-kq0c633f-40718e7e-x2mx",
+    "zone": "us-central1-a",
+    "initial": true,
+    "first_observed": "2026-12-04T23:25:58.926138+00:00"
+  },
+  "burst-zone6-797c85d875-hzvq4": {
+    "role": "app",
+    "node": "gk3-course-reg-nap-s2uopfv5-06d2550b-m8gq",
+    "zone": "us-central1-a",
+    "initial": true,
+    "first_observed": "2026-12-04T23:25:59.768966+00:00"
+  },
+  "burst-zone6-797c85d875-m5fwq": {
+    "role": "app",
+    "node": "gk3-course-reg-nap-s2uopfv5-06d2550b-m8gq",
+    "zone": "us-central1-a",
+    "initial": true,
+    "first_observed": "2026-12-04T23:25:59.769676+00:00"
+  },
+  "burst-zone6-797c85d875-sqfcc": {
+    "role": "app",
+    "node": "gk3-course-reg-nap-kq0c633f-40718e7e-x2mx",
+    "zone": "us-central1-a",
+    "initial": true,
+    "first_observed": "2026-12-04T23:25:59.769909+00:00"
+  },
+  "burst-zone6-797c85d875-t6f8z": {
+    "role": "app",
+    "node": "gk3-course-reg-nap-kq0c633f-40718e7e-x2mx",
+    "zone": "us-central1-a",
+    "initial": true,
+    "first_observed": "2026-12-04T23:25:59.770031+00:00"
+  },
+  "burst-zone6-load-0-wgzq2": {
+    "role": "client",
+    "node": "gk3-course-reg-nap-kq0c633f-40718e7e-x2mx",
+    "zone": "us-central1-a",
+    "initial": true,
+    "first_observed": "2026-12-04T23:26:01.031744+00:00"
+  },
+  "burst-zone6-load-1-n7lhr": {
+    "role": "client",
+    "node": "gk3-course-reg-nap-kq0c633f-40718e7e-x2mx",
+    "zone": "us-central1-a",
+    "initial": true,
+    "first_observed": "2026-12-04T23:26:01.032160+00:00"
+  },
+  "burst-zone6-load-2-j7rdm": {
+    "role": "client",
+    "node": "gk3-course-reg-nap-kq0c633f-40718e7e-hd2c",
+    "zone": "us-central1-a",
+    "initial": true,
+    "first_observed": "2026-12-04T23:26:01.866698+00:00"
+  },
+  "burst-zone6-load-3-gplgm": {
+    "role": "client",
+    "node": "gk3-course-reg-nap-kq0c633f-40718e7e-hd2c",
+    "zone": "us-central1-a",
+    "initial": true,
+    "first_observed": "2026-12-04T23:26:01.867245+00:00"
+  }
+}

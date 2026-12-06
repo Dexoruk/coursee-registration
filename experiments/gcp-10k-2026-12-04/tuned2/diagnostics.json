@@ -1,0 +1,18 @@
+{
+  "readiness_events": [
+    {
+      "pod": "burst-tuned2-656c8fc849-84chz",
+      "first": "2026-12-04T17:51:19Z",
+      "last": "2026-12-04T17:51:19Z",
+      "count": 1,
+      "reason": "Readiness probe failed: Get \"[pod health endpoint]\": context deadline exceeded (Client.Timeout exceeded while awaiting headers)"
+    }
+  ],
+  "log_marker_occurrences": {
+    "Connection is not available": 0,
+    "CannotCreateTransactionException": 0,
+    "OutOfMemoryError": 0,
+    "deadlock detected": 0,
+    "Receipt publishing failed": 0
+  }
+}

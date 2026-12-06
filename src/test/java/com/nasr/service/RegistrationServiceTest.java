@@ -93,29 +93,36 @@ class RegistrationServiceTest {
     }
 
     @Test
-    void testWaitlistWhenFull() {
-        // First registration fills the section
-        sectionRepository.save(Section.builder()
-                .course(cs101)
+    void testFullSectionRejectsWithoutSavingRegistration() {
+        for (int i = 0; i < cs101.getCapacity(); i++) {
+            User other = userRepository.save(User.builder()
+                    .name("Other Student " + i)
+                    .email("other" + i + "@test.com")
+                    .password("unused")
+                    .role(UserRole.STUDENT)
+                    .build());
+            registrationService.registerStudent(other.getId(), cs101Section1.getId());
+        }
+
+        assertThrows(SectionFullException.class, () ->
+                registrationService.registerStudent(student.getId(), cs101Section1.getId()));
+        assertTrue(registrationRepository.findByStudent(student).isEmpty());
+        assertEquals(0, sectionRepository.findById(cs101Section1.getId()).orElseThrow().getSeatsAvailable());
+    }
+
+    @Test
+    void testPrerequisiteNotMet() {
+        Section advancedSection = sectionRepository.save(Section.builder()
+                .course(cs201)
                 .term("Spring 2026")
-                .seatsAvailable(0) // Already full
+                .seatsAvailable(2)
                 .dayOfWeek(DayOfWeek.MONDAY)
                 .startTime(LocalTime.of(11, 0))
                 .endTime(LocalTime.of(12, 30))
                 .build());
 
-        // Try to register - should be waitlisted
-        Registration registration = registrationService.registerStudent(student.getId(), cs101Section1.getId());
-
-        assertEquals(RegistrationStatus.WAITLISTED, registration.getStatus());
-    }
-
-    @Test
-    void testPrerequisiteNotMet() {
-        // Try to register for CS201 without completing CS101
-        assertThrows(IllegalStateException.class, () -> {
-            registrationService.registerStudent(student.getId(), cs101Section1.getId());
-        });
+        assertThrows(IllegalStateException.class, () ->
+                registrationService.registerStudent(student.getId(), advancedSection.getId()));
     }
 
     @Test
@@ -173,5 +180,6 @@ class RegistrationServiceTest {
         // Verify dropped
         Registration dropped = registrationRepository.findById(registration.getId()).orElseThrow();
         assertEquals(RegistrationStatus.CANCELLED, dropped.getStatus());
+        assertEquals(2, sectionRepository.findById(cs101Section1.getId()).orElseThrow().getSeatsAvailable());
     }
 }

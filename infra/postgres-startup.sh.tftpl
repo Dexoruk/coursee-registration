@@ -1,0 +1,75 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+if ! command -v psql >/dev/null; then
+  export DEBIAN_FRONTEND=noninteractive
+  apt-get -o Acquire::Retries=6 update
+  apt-get -o Acquire::Retries=6 install -y postgresql ca-certificates curl
+fi
+
+install_ops_agent() {
+  if ! dpkg-query -W -f='$${Status}' google-cloud-ops-agent 2>/dev/null | grep -q 'install ok installed'; then
+    local installer
+    installer=$(mktemp)
+    if curl -fsS --retry 4 https://dl.google.com/cloudagents/add-google-cloud-ops-agent-repo.sh -o "$installer" &&
+      bash "$installer" --also-install; then
+      rm -f "$installer"
+    else
+      rm -f "$installer"
+      logger -s "Ops Agent setup failed. PostgreSQL remains available."
+    fi
+  fi
+}
+
+# Runs on every boot, so a changed setting takes effect after a VM reset.
+configure_postgres() {
+  local cluster conf
+  cluster=$(pg_lsclusters --no-header | awk '$2 == "main" {print $1; exit}')
+  test -n "$cluster"
+  conf="/etc/postgresql/$cluster/main"
+
+  # Six application pods with 24 pool connections each, plus the demo portal and audit jobs.
+  cat > "$conf/conf.d/course.conf" <<'CONFIG'
+listen_addresses = '*'
+password_encryption = 'scram-sha-256'
+max_connections = 200
+CONFIG
+
+  cat > "$conf/pg_hba.conf" <<'HBA'
+local   all          postgres                             peer
+local   all          all                                  peer
+hostssl registration registration ${node_cidr} scram-sha-256
+hostssl registration registration ${pod_cidr}  scram-sha-256
+HBA
+
+  systemctl restart "postgresql@$cluster-main"
+}
+
+if [[ -f /var/lib/postgresql/course-bootstrap-complete ]]; then
+  configure_postgres
+  install_ops_agent
+  exit 0
+fi
+
+configure_postgres
+
+token=$(curl -fsS --retry 8 -H 'Metadata-Flavor: Google' \
+  'http://metadata.google.internal/computeMetadata/v1/instance/service-accounts/default/token' |
+  python3 -c 'import json,sys; print(json.load(sys.stdin)["access_token"])')
+password=$(curl -fsS --retry 10 --retry-all-errors -H "Authorization: Bearer $token" \
+  'https://secretmanager.googleapis.com/v1/${database_secret}/versions/latest:access' |
+  python3 -c 'import base64,json,sys; print(base64.b64decode(json.load(sys.stdin)["payload"]["data"]).decode())')
+
+# The generated bootstrap password contains only ASCII letters and digits.
+[[ "$password" =~ ^[a-zA-Z0-9]{40}$ ]]
+sudo -u postgres psql -v ON_ERROR_STOP=1 <<SQL
+SELECT 'CREATE ROLE registration LOGIN' WHERE NOT EXISTS (
+  SELECT FROM pg_catalog.pg_roles WHERE rolname = 'registration'
+) \gexec
+ALTER ROLE registration PASSWORD '$password';
+SELECT 'CREATE DATABASE registration OWNER registration' WHERE NOT EXISTS (
+  SELECT FROM pg_database WHERE datname = 'registration'
+) \gexec
+SQL
+touch /var/lib/postgresql/course-bootstrap-complete
+install_ops_agent

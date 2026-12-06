@@ -1,0 +1,55 @@
+\documentclass[12pt,a4paper]{article}
+\usepackage[margin=22mm,top=19mm,bottom=19mm]{geometry}
+\usepackage{fontspec,graphicx,booktabs,tabularx,xcolor}
+\usepackage[colorlinks=true,urlcolor=teal]{hyperref}
+\hypersetup{pdftitle={Ders kaydının ilk dakikası},pdfauthor={Doruk Okur ve Ömer Taha Örnek}}
+\definecolor{ink}{HTML}{19384A}
+\definecolor{accent}{HTML}{18796F}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{6pt}
+\pagestyle{empty}
+\linespread{1.04}\selectfont
+\raggedright
+\newcommand{\heading}[1]{\par\vspace{5pt}{\large\sffamily\bfseries\color{ink}#1}\par}
+\newcommand{\topline}[2]{{\small\sffamily\color{accent}\textbf{CMPE 48A}\hfill #1 \enspace / \enspace #2}\par\vspace{2pt}{\color{accent}\hrule}\vspace{12pt}}
+\newcommand{\titleline}[1]{{\LARGE\sffamily\bfseries\color{ink}#1}\par}
+\begin{document}
+\topline{4 Aralık 2026}{1}
+\titleline{Ders kaydının ilk dakikası}
+Doruk Okur (2021400057) \quad Ömer Taha Örnek (2022400117)
+
+Bizim çıkış noktamız Boğaziçi'ndeki kayıt sabahıydı. Saat 10'dan önce sisteme girebiliyoruz. Asıl yoğunluk ders ekleme sayfası açılınca başlıyor. Biz de ilk dakikada 10 bin öğrenci geldiğinde kaçının gerçekten ders alabildiğini ölçmek istedik.
+
+\heading{Portalı nasıl kurduk?}
+Mevcut bir Spring Boot ders kayıt uygulamasını forklayıp kendi kayıt akışımızı ekledik. Öğrenci önceden giriş yapabiliyor. \textit{Course List Preparation} açılışa kadar boş program ve kırmızı kapalı uyarısı gösteriyor. Açılınca öğrenci bir seferde beş şubeye kadar yazabiliyor. Bir ders doluysa veya hoca izni istiyorsa uyarı o satırda çıkıyor, alınabilen diğer dersler listeye giriyor. Aynı istek tekrar gönderilirse ikinci kez koltuk düşmüyor.
+
+Altı mühendislik bölümünden 30 gerçek ders kodu ve adı kullandık. Şubeleri, kontenjanları ve öğrenci tercihlerini test için oluşturduk. Uygulamayı önce Docker'da çalıştırdık, sonra ders için açtığımız GCP projesine taşıdık. Portal GKE'de çalışıyor. Bütün podlar aynı özel PostgreSQL sanal makinesine kayıt yazıyor. Kayıt tamamlanınca Pub/Sub üzerinden tetiklenen fonksiyon onay PDF'ini üretip Cloud Storage'a koyuyor.
+
+\heading{Önce son koltuğu test ettik}
+200 öğrenciyi 35 kişilik tek şubeye gönderdik. Lokal testte tam 35 kişi dersi aldı. Buluttaki ilk denemede ise 51 ders ekleme isteği HTTP 500 döndürdü. Loglarda isteklerin veritabanı bağlantısı beklerken zaman aşımına uğradığını gördük. Bağlantı bekleme süresini 3 saniyeden 30'a çıkardık. Isınmış kümedeki tekrarda 35 öğrenci dersi aldı, diğer 165'i kontenjanın dolduğunu gördü.
+
+\heading{Altı pod neden iki podun gerisine düştü?}
+İlk 10 bin kişilik testte iki podla 5.751, baştan hazır altı podla 5.581 öğrenci en az bir ders aldı. Altı pod çalışıyordu ama 22. ve 48. saniyeler arasındaki ölçümlerde Kubernetes'in trafik gönderebileceği tek bir hazır pod görünmüyordu. Sağlık kontrolü de kayıt istekleriyle aynı veritabanı havuzunda sıra bekliyordu.
+
+Önce Kubernetes’in bir podu devreden çıkarması için gereken başarısız sağlık kontrolü sayısını 3’ten 12’ye çıkardık. Bu sefer veritabanında 9.668 öğrenciye yer ayrılmıştı ama yalnızca 6.587 öğrenci sonucu ekranda görmüştü. PostgreSQL'de bekleyen bağlantıları saydık. Popüler şube dolduktan sonra bile öğrenciler aynı satırın yazma kilidini bekliyordu.
+
+\newpage
+\topline{GCP yük testi}{2}
+\titleline{Aynı sürümde üç açılış}
+Dolu şubeleri okuma kilidiyle kontrol etmeye başladık. Böylece birden fazla öğrenci aynı şubenin dolu olduğunu aynı anda öğrenebiliyor. Boş yer varsa koltuğu yine kilit alarak veriyoruz. Ayrıca öğrencinin programını her tercih için yeniden sorgulamayı bıraktık. Altı podlu ölçümde, 10. ve 60. saniyeler arasında kilit bekleyen veritabanı bağlantılarının ortanca sayısı 38'den 3'e indi.
+
+\heading{Testi nasıl karşılaştırdık?}
+Önceden giriş yapmış aynı 10 bin öğrenci ilk 60 saniyeye yayılarak sayfayı açmayı denedi. Sayfaya ulaşanlar 1--6 saniye sonra dört veya beş tercihi tek istekte gönderdi. Her koşuda aynı 1.200 şube ve 41.965 boş yer vardı. Sabit iki podu, yük gelince ikiden altıya kadar büyüyebilen sistemi ve açılışta altı podu hazır olan sistemi karşılaştırdık.
+
+\begin{center}
+\includegraphics[width=\linewidth]{tuning.pdf}
+\end{center}
+
+\heading{Sunumda söyleyeceğimiz sonuç}
+İlk dakika içinde en az bir dersi ekranda gören öğrenci sayısı sabit iki podla 9.333, otomatik ölçeklemeyle 3.954, altı pod baştan hazırken 5.234 oldu. Test bittiğinde veritabanında aynı sırayla 9.811, 8.821 ve 9.787 öğrencinin en az bir dersi vardı. Otomatik ölçeklemede ilk yeni pod açılıştan 58 saniye sonra hazırdı. Bu koşuda altı podu baştan hazırlamak, otomatik ölçeklemeye göre 966 öğrenciye daha yer kazandırdı. En yüksek sayıya sabit iki podla ulaştık. Her ayarı bir kez denedik.
+
+\vfill
+{\small\sffamily\href{https://github.com/Dexoruk/coursee-registration/tree/cmpe48a/registration-opening}{Ekip reposu} \quad
+\href{https://github.com/nassimnasr/coursee-registration}{Başlangıç reposu} \quad
+\href{https://github.com/Dexoruk/coursee-registration/tree/cmpe48a/registration-opening/experiments/gcp-10k-2026-12-04}{Ölçümler ve veritabanı kontrolleri}}
+\end{document}

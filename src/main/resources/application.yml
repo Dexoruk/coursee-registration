@@ -27,12 +27,15 @@ spring:
     prefix: classpath:/templates/
     suffix: .html
 
+  flyway:
+    enabled: false
+
   sql:
     init:
-      mode: always
+      mode: never
 
   mail:
-    host: localhost
+    host: ${MAIL_HOST:none}
     port: 25
     username:
     password:

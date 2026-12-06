@@ -1,0 +1,11 @@
+{
+  "schema": "dec04_tenk_tunedhpa",
+  "sections": 1200,
+  "initial_seats": 41965,
+  "seats_left": 7471,
+  "confirmed": 34494,
+  "inconsistent_sections": 0,
+  "students_with_seat": 8821,
+  "committed_batches": 8842,
+  "outbox_pending": 0
+}

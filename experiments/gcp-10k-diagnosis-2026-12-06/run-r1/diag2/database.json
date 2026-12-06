@@ -1,0 +1,11 @@
+{
+  "schema": "diag_dec06_r1",
+  "sections": 1200,
+  "initial_seats": 41965,
+  "seats_left": 20059,
+  "confirmed": 21906,
+  "inconsistent_sections": 0,
+  "students_with_seat": 5296,
+  "committed_batches": 5296,
+  "outbox_pending": 0
+}

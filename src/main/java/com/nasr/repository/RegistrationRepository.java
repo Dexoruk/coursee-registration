@@ -16,6 +16,17 @@ public interface RegistrationRepository extends JpaRepository<Registration, Long
 
     List<Registration> findByStudent(User student);
 
+    @Query("""
+        SELECT r FROM Registration r JOIN FETCH r.section s JOIN FETCH s.course
+        WHERE r.student = :student AND r.status IN ('CONFIRMED', 'WAITLISTED')
+        """)
+    List<Registration> activeForStudent(User student);
+
+    boolean existsByIdAndStudentEmail(long id, String studentEmail);
+
+    @Query("SELECT r.section.id FROM Registration r WHERE r.id = :registrationId")
+    Optional<Long> findSectionId(long registrationId);
+
     List<Registration> findByStudentAndStatus(User student, RegistrationStatus status);
 
     List<Registration> findBySection(Section section);

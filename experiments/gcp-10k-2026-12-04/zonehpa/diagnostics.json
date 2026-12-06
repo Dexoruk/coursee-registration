@@ -1,0 +1,39 @@
+{
+  "readiness_events": [
+    {
+      "pod": "burst-zonehpa-77c4ccfdf7-4pf2q",
+      "first": "2026-12-04T23:16:56Z",
+      "last": "2026-12-04T23:17:16Z",
+      "count": 5,
+      "reason": "Readiness probe failed: Get \"[pod health endpoint]\": context deadline exceeded (Client.Timeout exceeded while awaiting headers)"
+    },
+    {
+      "pod": "burst-zonehpa-77c4ccfdf7-jsr5h",
+      "first": "2026-12-04T23:16:21Z",
+      "last": "2026-12-04T23:17:06Z",
+      "count": 10,
+      "reason": "Readiness probe failed: Get \"[pod health endpoint]\": context deadline exceeded (Client.Timeout exceeded while awaiting headers)"
+    },
+    {
+      "pod": "burst-zonehpa-77c4ccfdf7-qxnfj",
+      "first": "2026-12-04T23:17:11Z",
+      "last": "2026-12-04T23:17:11Z",
+      "count": 1,
+      "reason": "Readiness probe failed: Get \"[pod health endpoint]\": context deadline exceeded (Client.Timeout exceeded while awaiting headers)"
+    },
+    {
+      "pod": "burst-zonehpa-77c4ccfdf7-qxnfj",
+      "first": "2026-12-04T23:18:34Z",
+      "last": "2026-12-04T23:18:34Z",
+      "count": 1,
+      "reason": "Readiness probe failed: Get \"[pod health endpoint]\": dial tcp 10.52.1.136:8080: connect: connection refused"
+    }
+  ],
+  "log_marker_occurrences": {
+    "Connection is not available": 0,
+    "CannotCreateTransactionException": 0,
+    "OutOfMemoryError": 0,
+    "deadlock detected": 0,
+    "Receipt publishing failed": 0
+  }
+}

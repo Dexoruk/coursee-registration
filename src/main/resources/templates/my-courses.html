@@ -54,16 +54,16 @@
                     <td th:text="${reg.section.dayOfWeek}">Monday</td>
                     <td th:text="${reg.section.startTime + ' - ' + reg.section.endTime}">09:00 - 10:30</td>
                     <td>
-                        <span th:if="${reg.status T(com.nasr.model.RegistrationStatus).CONFIRMED}"
+                        <span th:if="${reg.status == T(com.nasr.model.RegistrationStatus).CONFIRMED}"
                               class="badge bg-success">Confirmed</span>
-                        <span th:if="${reg.status T(com.nasr.model.RegistrationStatus).WAITLISTED}"
+                        <span th:if="${reg.status == T(com.nasr.model.RegistrationStatus).WAITLISTED}"
                               class="badge bg-warning">Waitlisted</span>
-                        <span th:if="${reg.status T(com.nasr.model.RegistrationStatus).CANCELLED}"
+                        <span th:if="${reg.status == T(com.nasr.model.RegistrationStatus).CANCELLED}"
                               class="badge bg-danger">Cancelled</span>
                     </td>
                     <td>
                         <form th:action="@{/drop}" method="post" sec:authorize="hasRole('STUDENT')"
-                              th:if="${reg.status T(com.nasr.model.RegistrationStatus).CONFIRMED}">
+                              th:if="${reg.status == T(com.nasr.model.RegistrationStatus).CONFIRMED}">
                             <input type="hidden" name="registrationId" th:value="${reg.id}">
                             <button type="submit" class="btn btn-sm btn-danger">Drop</button>
                         </form>
@@ -71,6 +71,18 @@
                 </tr>
             </tbody>
         </table>
+
+        <section class="mt-4" th:if="${receiptRegistrations != null and !#lists.isEmpty(receiptRegistrations)}">
+            <h2 class="h4">Confirmation PDFs</h2>
+            <ul>
+                <li th:each="receipt : ${receiptRegistrations}">
+                    <span th:text="${receipt.section.course.code}"></span>
+                    <a th:href="@{/receipts/{id}/register(id=${receipt.id})}">Registration PDF</a>
+                    <a th:if="${receipt.status.name() == 'CANCELLED'}"
+                       th:href="@{/receipts/{id}/drop(id=${receipt.id})}">Drop PDF</a>
+                </li>
+            </ul>
+        </section>
 
         <div th:if="${#lists.isEmpty(registrations)}" class="alert alert-info">
             You haven't registered for any courses this term.
