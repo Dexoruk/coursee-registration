@@ -54,8 +54,9 @@ public class RegistrationService {
         }
         validatePrerequisites(active, section.getCourse());
 
-        if (active.stream().anyMatch(r -> r.getSection().getId().equals(section.getId()))) {
-            throw new RegistrationEligibilityException("Already registered or waitlisted for this section");
+        Long courseId = section.getCourse().getId();
+        if (active.stream().anyMatch(r -> r.getSection().getCourse().getId().equals(courseId))) {
+            throw new RegistrationEligibilityException("Already registered or waitlisted for this course");
         }
         checkScheduleConflict(active, section);
 

@@ -15,6 +15,7 @@ spec:
         app: course-app
     spec:
       serviceAccountName: course-app
+      terminationGracePeriodSeconds: 30
       securityContext:
         runAsNonRoot: true
         seccompProfile:
@@ -32,6 +33,8 @@ spec:
           ports:
             - name: http
               containerPort: 8080
+            - name: management
+              containerPort: 8081
           resources:
             requests:
               cpu: 500m
@@ -54,20 +57,35 @@ spec:
           envFrom:
             - configMapRef:
                 name: course-app
+          # The probes use the management port (8081), which has its own threads and
+          # does not touch the database pool. A busy pod therefore stays ready, and
+          # Kubernetes restarts only a pod whose application has stopped responding.
           startupProbe:
             httpGet:
-              path: /health
-              port: http
+              path: /actuator/health/liveness
+              port: management
             periodSeconds: 5
             failureThreshold: 60
+          livenessProbe:
+            httpGet:
+              path: /actuator/health/liveness
+              port: management
+            periodSeconds: 10
+            timeoutSeconds: 3
+            failureThreshold: 6
           readinessProbe:
             httpGet:
-              path: /health
-              port: http
-            # The opening burst can delay this database-backed check on every replica.
-            failureThreshold: 12
+              path: /actuator/health/readiness
+              port: management
             periodSeconds: 5
             timeoutSeconds: 2
+            failureThreshold: 3
+          lifecycle:
+            preStop:
+              # Give the Service time to stop sending new requests before Spring
+              # starts its graceful shutdown (server.shutdown: graceful, 20 s).
+              exec:
+                command: ["sleep", "5"]
 ---
 apiVersion: v1
 kind: Service
@@ -80,3 +98,15 @@ spec:
     - name: http
       port: 80
       targetPort: http
+---
+# Voluntary disruptions (node upgrades, Autopilot rebalancing) keep at least
+# one pod serving students.
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: course-app
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels:
+      app: course-app

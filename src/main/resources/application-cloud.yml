@@ -1,4 +1,24 @@
+server:
+  # Finish in-flight requests when Kubernetes stops a pod.
+  shutdown: graceful
+
+management:
+  # Probes get their own port and Tomcat threads, so they never queue behind
+  # student requests that are waiting for a database connection.
+  server:
+    port: 8081
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      probes:
+        enabled: true
+
 spring:
+  lifecycle:
+    timeout-per-shutdown-phase: 20s
   datasource:
     url: ${DB_URL}
     username: registration
