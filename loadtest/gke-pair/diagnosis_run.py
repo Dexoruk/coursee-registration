@@ -30,9 +30,9 @@ RUN = sys.argv[1] if len(sys.argv) > 1 else "r1"
 MODE = "diag2"
 NAME = "burst-" + MODE
 SCHEMA = f"diag_dec06_{RUN}"
-IMAGE = ("us-central1-docker.pkg.dev/cmpe48a-registration-do26/course-reg-app/course-app"
+IMAGE = __import__("os").environ.get("IMAGE") or (f"{control.REGISTRY}/course-app"
          "@sha256:8d2e12fe37d5427c0e4fd88030d1b9052a643edd726473264fc15b94d613b2b3")
-LOCUST = "us-central1-docker.pkg.dev/cmpe48a-registration-do26/course-reg-app/opening-locust:2.46.7"
+LOCUST = f"{control.REGISTRY}/opening-locust:2.46.7"
 GROUP = "diag-dec06-"
 DUMP_AT = (10, 20, 30, 40, 50)
 SAMPLER = f"diag-db-sampler-{RUN}"
@@ -105,7 +105,7 @@ FROM generate_series(0,9999) AS i;
     c["readinessProbe"]["failureThreshold"] = 12
     extra = {
         "REGISTRATION_OPENS_AT": "2026-12-01T00:00:00Z",
-        "DB_URL": f"jdbc:postgresql://10.48.1.2:5432/registration?sslmode=require&currentSchema={SCHEMA}&ApplicationName={NAME}",
+        "DB_URL": f"jdbc:postgresql://{control.DB_HOST}:5432/registration?sslmode=require&currentSchema={SCHEMA}&ApplicationName={NAME}",
         "SPRING_FLYWAY_DEFAULTSCHEMA": SCHEMA,
         "SPRING_FLYWAY_SCHEMAS": SCHEMA,
         "SPRING_FLYWAY_LOCATIONS": "classpath:db/migration,filesystem:/benchmark-migrations",
@@ -190,7 +190,7 @@ def start_sampler():
         c.pop(probe, None)
     c["volumeMounts"].append({"name": "observation", "mountPath": "/observation", "readOnly": True})
     config = {"REGISTRATION_OPENS_AT": "2026-12-01T00:00:00Z", "RECEIPTS_ENABLED": "false",
-              "DB_URL": "jdbc:postgresql://10.48.1.2:5432/registration?sslmode=require&currentSchema=match_dec05_sampler&ApplicationName=study-observer",
+              "DB_URL": f"jdbc:postgresql://{control.DB_HOST}:5432/registration?sslmode=require&currentSchema=match_dec05_sampler&ApplicationName=study-observer",
               "SPRING_FLYWAY_SCHEMAS": "match_dec05_sampler", "SPRING_FLYWAY_DEFAULTSCHEMA": "match_dec05_sampler",
               "SPRING_FLYWAY_LOCATIONS": "classpath:db/migration,filesystem:/observation"}
     c["env"] = [e for e in c["env"] if e["name"] not in config] + [dict(name=n, value=v) for n, v in config.items()]

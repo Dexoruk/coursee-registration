@@ -39,9 +39,9 @@ POOL = __import__("os").environ.get("POOL") or {"c8": "8", "f2": "24", "fh": "24
 REPLICAS = 6 if MODE == "f6" else 2
 NAME = "burst-" + MODE
 SCHEMA = f"pool_dec06_{RUN}_{MODE}"
-IMAGE = __import__("os").environ.get("IMAGE") or ("us-central1-docker.pkg.dev/cmpe48a-registration-do26/course-reg-app/course-app"
+IMAGE = __import__("os").environ.get("IMAGE") or (f"{control.REGISTRY}/course-app"
          "@sha256:8d2e12fe37d5427c0e4fd88030d1b9052a643edd726473264fc15b94d613b2b3")
-LOCUST = "us-central1-docker.pkg.dev/cmpe48a-registration-do26/course-reg-app/opening-locust:2.46.7"
+LOCUST = f"{control.REGISTRY}/opening-locust:2.46.7"
 GROUP = "diag-dec06-"
 SAMPLER = f"pool-db-sampler-{RUN}-{MODE}"
 out = repo / "experiments/gcp-10k-pool-2026-12-06" / f"round-{RUN}" / MODE
@@ -116,7 +116,7 @@ FROM generate_series(0,9999) AS i;
     c["readinessProbe"]["failureThreshold"] = 12
     extra = {
         "REGISTRATION_OPENS_AT": "2026-12-01T00:00:00Z",
-        "DB_URL": f"jdbc:postgresql://10.48.1.2:5432/registration?sslmode=require&currentSchema={SCHEMA}&ApplicationName={NAME}",
+        "DB_URL": f"jdbc:postgresql://{control.DB_HOST}:5432/registration?sslmode=require&currentSchema={SCHEMA}&ApplicationName={NAME}",
         "SPRING_FLYWAY_DEFAULTSCHEMA": SCHEMA,
         "SPRING_FLYWAY_SCHEMAS": SCHEMA,
         "SPRING_FLYWAY_LOCATIONS": "classpath:db/migration,filesystem:/benchmark-migrations",
@@ -199,7 +199,7 @@ def start_sampler():
         c.pop(probe, None)
     c["volumeMounts"].append({"name": "observation", "mountPath": "/observation", "readOnly": True})
     config = {"REGISTRATION_OPENS_AT": "2026-12-01T00:00:00Z", "RECEIPTS_ENABLED": "false",
-              "DB_URL": "jdbc:postgresql://10.48.1.2:5432/registration?sslmode=require&currentSchema=match_dec05_sampler&ApplicationName=study-observer",
+              "DB_URL": f"jdbc:postgresql://{control.DB_HOST}:5432/registration?sslmode=require&currentSchema=match_dec05_sampler&ApplicationName=study-observer",
               "SPRING_FLYWAY_SCHEMAS": "match_dec05_sampler", "SPRING_FLYWAY_DEFAULTSCHEMA": "match_dec05_sampler",
               "SPRING_FLYWAY_LOCATIONS": "classpath:db/migration,filesystem:/observation"}
     c["env"] = [e for e in c["env"] if e["name"] not in config] + [dict(name=n, value=v) for n, v in config.items()]
