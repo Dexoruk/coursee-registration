@@ -110,7 +110,7 @@ public class CourseApiController {
         User user = userRepository.findByEmail(authentication.getName())
                 .orElseThrow(() -> new RuntimeException("User not found"));
         String scheduleTerm = term != null ? term : "Spring 2026";
-        return ResponseEntity.ok(registrationService.getStudentSchedule(user.getId(), scheduleTerm));
+        return ResponseEntity.ok(registrationService.getStudentSchedule(user, scheduleTerm));
     }
 
     @GetMapping("/terms")

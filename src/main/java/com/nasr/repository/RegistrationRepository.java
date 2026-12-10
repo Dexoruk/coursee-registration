@@ -36,7 +36,7 @@ public interface RegistrationRepository extends JpaRepository<Registration, Long
     @Query("SELECT r FROM Registration r WHERE r.student = :student AND r.section.term = :term")
     List<Registration> findByStudentAndTerm(User student, String term);
 
-    @Query("SELECT r FROM Registration r WHERE r.student = :student AND r.status = 'CONFIRMED' AND r.section.term = :term")
+    @Query("SELECT r FROM Registration r JOIN FETCH r.section s JOIN FETCH s.course WHERE r.student = :student AND r.status = 'CONFIRMED' AND s.term = :term")
     List<Registration> findConfirmedByStudentAndTerm(User student, String term);
 
     Optional<Registration> findByStudentAndSection(User student, Section section);
