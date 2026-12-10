@@ -127,9 +127,15 @@ class RegistrationServiceTest {
 
     @Test
     void testScheduleConflict() {
-        // Create another section at the same time
-        Section cs101Section2 = sectionRepository.save(Section.builder()
-                .course(cs101)
+        // Another course whose section meets at the same time
+        Course cs102 = courseRepository.save(Course.builder()
+                .code("CS102")
+                .title("Discrete Mathematics")
+                .credits(3)
+                .capacity(2)
+                .build());
+        Section cs102Section1 = sectionRepository.save(Section.builder()
+                .course(cs102)
                 .term("Spring 2026")
                 .seatsAvailable(2)
                 .dayOfWeek(DayOfWeek.MONDAY) // Same day
@@ -142,8 +148,28 @@ class RegistrationServiceTest {
 
         // Try to register for conflicting section - should fail
         assertThrows(IllegalStateException.class, () -> {
-            registrationService.registerStudent(student.getId(), cs101Section2.getId());
+            registrationService.registerStudent(student.getId(), cs102Section1.getId());
         });
+    }
+
+    @Test
+    void testSecondSectionOfSameCourseRejected() {
+        Section cs101Section2 = sectionRepository.save(Section.builder()
+                .course(cs101)
+                .term("Spring 2026")
+                .seatsAvailable(2)
+                .dayOfWeek(DayOfWeek.TUESDAY) // No time conflict with section 1
+                .startTime(LocalTime.of(13, 0))
+                .endTime(LocalTime.of(14, 30))
+                .build());
+
+        registrationService.registerStudent(student.getId(), cs101Section1.getId());
+
+        RegistrationEligibilityException rejected = assertThrows(RegistrationEligibilityException.class, () ->
+                registrationService.registerStudent(student.getId(), cs101Section2.getId()));
+        assertEquals("Already registered or waitlisted for this course", rejected.getMessage());
+        assertEquals(1, registrationRepository.findByStudent(student).size());
+        assertEquals(2, sectionRepository.findById(cs101Section2.getId()).orElseThrow().getSeatsAvailable());
     }
 
     @Test
