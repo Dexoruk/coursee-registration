@@ -31,7 +31,7 @@ public class CourseController {
         if (term == null || term.equals(QuickAddService.TERM)) {
             var student = userRepository.findByEmail(authentication.getName()).orElseThrow();
             model.addAttribute("studentId", student.getId());
-            model.addAttribute("schedule", registrationService.getStudentSchedule(student.getId(), QuickAddService.TERM));
+            model.addAttribute("schedule", registrationService.getStudentSchedule(student, QuickAddService.TERM));
             return "preparation";
         }
         String selectedTerm = term != null ? term : "Spring 2026";
@@ -72,7 +72,7 @@ public class CourseController {
                 .orElseThrow(() -> new RuntimeException("User not found"));
 
         String selectedTerm = term != null ? term : QuickAddService.TERM;
-        List<Registration> registrations = registrationService.getStudentSchedule(user.getId(), selectedTerm);
+        List<Registration> registrations = registrationService.getStudentSchedule(user, selectedTerm);
 
         model.addAttribute("registrations", registrations);
         if (receiptsEnabled) {

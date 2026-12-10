@@ -335,3 +335,13 @@ Tests cover:
 
 MIT  mit
 
+
+### Session connections during registration
+
+In the cloud profile, Quick Add and other application work use the existing
+`DB_POOL_SIZE` limit (default 8). Spring Session uses a separate pool against
+the same PostgreSQL tables, capped by `COURSE_SESSION_POOL_SIZE` (default 2).
+This reserves access for session reads and writes even when seat transactions
+occupy every application connection. A course page still needs an application
+connection to fetch the student's schedule. At the defaults, six pods can use
+up to 60 database connections, plus any observers and other deployments.

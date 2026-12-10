@@ -220,6 +220,10 @@ public class RegistrationService {
     public List<Registration> getStudentSchedule(Long studentId, String term) {
         User student = userRepository.findById(studentId)
                 .orElseThrow(() -> new IllegalArgumentException("Student not found"));
+        return getStudentSchedule(student, term);
+    }
+
+    public List<Registration> getStudentSchedule(User student, String term) {
         return registrationRepository.findConfirmedByStudentAndTerm(student, term);
     }
 
