@@ -60,7 +60,7 @@ public class SecurityConfig {
             .csrf(csrf -> csrf
                 .ignoringRequestMatchers("/h2-console/**"))
             .authorizeHttpRequests(auth -> auth
-                .requestMatchers("/", "/login", "/register", "/preview/student", "/registration-closed", "/health", "/css/**", "/js/**", "/error").permitAll()
+                .requestMatchers("/", "/login", "/register", "/preview/student", "/registration-closed", "/health", "/actuator/health/**", "/css/**", "/js/**", "/error").permitAll()
                 .requestMatchers("/registrar/**").hasRole("REGISTRAR")
                 .anyRequest().authenticated()
             )
