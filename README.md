@@ -61,8 +61,8 @@ Terraform state contains generated demo credentials, so keep the state private.
 
 1. Authenticate `gcloud` and Application Default Credentials for Terraform. Install the GKE
    credential plugin, kubectl, Docker, and Terraform. Copy `infra/terraform.tfvars.example` to
-   `infra/terraform.tfvars` and set the project ID. For the first benchmark, set
-   `db_machine_type = "e2-small"`.
+   `infra/terraform.tfvars` and set the project ID. The example keeps the database on an
+   `e2-small` VM, the size every experiment in the report used.
 2. Run `terraform -chdir=infra init`, then `terraform -chdir=infra plan -out=course.tfplan`. Review the plan, then run
    `terraform -chdir=infra apply course.tfplan`. Read `terraform -chdir=infra output -json deployment`
    for the cluster, registry, and VM names.
@@ -71,7 +71,7 @@ Terraform state contains generated demo credentials, so keep the state private.
    `image_repository` output plus `/course-app:VERSION`. Run `bash deploy/apply.sh IMAGE fixed`
    for the fixed two-pod benchmark or `bash deploy/apply.sh IMAGE hpa` to enable two to six pods.
 4. Open the GKE portal on your computer with
-   `bash deploy/open-portal.sh cmpe48a-registration-do26`, then visit
+   `bash deploy/open-portal.sh PROJECT_ID`, then visit
    [the student portal](http://127.0.0.1:8486/). The tunnel uses a temporary kubeconfig.
    For load tests, send traffic from the project VPC to the internal load balancer.
    Get its address from the course cluster with
@@ -97,9 +97,11 @@ Python 3 with `matplotlib`, and `htpasswd` for the synthetic students' password 
 The scripts pin the application image digest and the Locust image. Build the Locust image
 from `loadtest/` with
 `docker buildx build --platform linux/amd64 -t REGION-docker.pkg.dev/PROJECT/course-reg-app/opening-locust:2.46.7 --push loadtest`.
-The scripts use the project `cmpe48a-registration-do26`. Change `CLOUDSDK_CORE_PROJECT` in
-`loadtest/gke-pair/gke_control.py` and the image names in `opening_run.py` for another
-project.
+The scripts default to the team project `cmpe48a-registration-do26`, its database address and
+the application image digest the report measured. For another project set `PROJECT`,
+`DB_HOST` (the `database_host` value of `terraform -chdir=infra output -json deployment`) and
+`IMAGE` (the application image you pushed in step 3), and push the Locust image to that
+project's registry as above.
 
 | Experiment | Command | Results |
 |---|---|---|
