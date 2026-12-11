@@ -62,7 +62,7 @@ def pin(ps, role):
 
 def anchors():
     existing = {p["metadata"]["name"] for p in json.loads(k("get", "pods", "-l", "diag-anchor", "-o", "json"))["items"]}
-    for role in ("app", "load-a", "load-b"):
+    for role in ("app", "load-a"):
         group = GROUP + role
         if group in existing:
             continue
@@ -75,7 +75,7 @@ def anchors():
     deadline = time.time() + 1200
     while time.time() < deadline:
         pods = json.loads(k("get", "pods", "-l", "diag-anchor", "-o", "json"))["items"]
-        if len(pods) == 3 and all(p["status"].get("phase") == "Running" for p in pods):
+        if len(pods) == 2 and all(p["status"].get("phase") == "Running" for p in pods):
             info = {}
             for p in pods:
                 node = p["spec"]["nodeName"]
@@ -83,7 +83,7 @@ def anchors():
                 assert labels["topology.kubernetes.io/zone"] == "us-central1-a"
                 info[p["metadata"]["labels"]["diag-anchor"]] = {
                     "node": node, "instance_type": labels.get("node.kubernetes.io/instance-type")}
-            assert len({v["node"] for v in info.values()}) == 3
+            assert len({v["node"] for v in info.values()}) == 2
             (out.parent / "nodes.json").write_text(json.dumps(info, indent=2) + "\n")
             log("anchors ready", info)
             return info
@@ -140,7 +140,7 @@ def workers():
            "securityContext": {"runAsNonRoot": True, "seccompProfile": {"type": "RuntimeDefault"}},
            "containers": [{"name": "load", "image": LOCUST, "command": ["python", "-u", "/scenario/worker.py"],
                            "securityContext": {"allowPrivilegeEscalation": False, "capabilities": {"drop": ["ALL"]}},
-                           "resources": {"requests": {"cpu": "2", "memory": "3Gi"}, "limits": {"memory": "3Gi"}},
+                           "resources": {"requests": {"cpu": "1250m", "memory": "3Gi"}, "limits": {"memory": "3Gi"}},
                            "env": [{"name": "BENCH_MODE", "value": MODE},
                                    {"name": "FIXTURE_PASSWORD",
                                     "valueFrom": {"secretKeyRef": {"name": NAME + "-login", "key": "fixture"}}}],
@@ -148,7 +148,7 @@ def workers():
            "volumes": [{"name": "code", "configMap": {"name": MODE + "-worker-code"}}]}
     for shard in range(4):
         pinned = copy.deepcopy(pod)
-        pin(pinned, "load-a" if shard < 2 else "load-b")
+        pin(pinned, "load-a")
         pinned["containers"][0]["env"].append({"name": "JOB_COMPLETION_INDEX", "value": str(shard)})
         put(dict(apiVersion="batch/v1", kind="Job", metadata={"name": f"{NAME}-load-{shard}"}, spec={
             "completions": 1, "parallelism": 1, "backoffLimit": 4,

@@ -1,0 +1,72 @@
+[
+  {
+    "pod": "burst-f6-7db5468d57-4ckff",
+    "first": "2026-12-11T12:33:15Z",
+    "last": "2026-12-11T12:34:15Z",
+    "count": 13,
+    "message": "Startup probe failed: Get \"http://10.52.1.40:8081/actuator/health/liveness\": dial tcp 10.52.1.40:8081: connect: connection refused"
+  },
+  {
+    "pod": "burst-f6-7db5468d57-5dk2m",
+    "first": "2026-12-11T12:33:15Z",
+    "last": "2026-12-11T12:34:10Z",
+    "count": 12,
+    "message": "Startup probe failed: Get \"http://10.52.1.41:8081/actuator/health/liveness\": dial tcp 10.52.1.41:8081: connect: connection refused"
+  },
+  {
+    "pod": "burst-f6-7db5468d57-88zql",
+    "first": "2026-12-11T12:33:15Z",
+    "last": "2026-12-11T12:34:10Z",
+    "count": 12,
+    "message": "Startup probe failed: Get \"http://10.52.1.37:8081/actuator/health/liveness\": dial tcp 10.52.1.37:8081: connect: connection refused"
+  },
+  {
+    "pod": "burst-f6-7db5468d57-8v82c",
+    "first": "2026-12-11T12:33:15Z",
+    "last": "2026-12-11T12:34:10Z",
+    "count": 12,
+    "message": "Startup probe failed: Get \"http://10.52.1.39:8081/actuator/health/liveness\": dial tcp 10.52.1.39:8081: connect: connection refused"
+  },
+  {
+    "pod": "burst-f6-7db5468d57-98gcq",
+    "first": "2026-12-11T12:33:15Z",
+    "last": "2026-12-11T12:34:10Z",
+    "count": 12,
+    "message": "Startup probe failed: Get \"http://10.52.1.38:8081/actuator/health/liveness\": dial tcp 10.52.1.38:8081: connect: connection refused"
+  },
+  {
+    "pod": "burst-f6-7db5468d57-wgf7m",
+    "first": "2026-12-11T12:33:14Z",
+    "last": "2026-12-11T12:33:59Z",
+    "count": 10,
+    "message": "Startup probe failed: Get \"http://10.52.1.36:8081/actuator/health/liveness\": dial tcp 10.52.1.36:8081: connect: connection refused"
+  },
+  {
+    "pod": "burst-f6-7db5468d57-wgf7m",
+    "first": "2026-12-11T12:34:05Z",
+    "last": "2026-12-11T12:34:05Z",
+    "count": 1,
+    "message": "Startup probe failed: Get \"http://10.52.1.36:8081/actuator/health/liveness\": context deadline exceeded (Client.Timeout exceeded while awaiting headers)"
+  },
+  {
+    "pod": "burst-f6-8cfcbf885-gnpmf",
+    "first": "2026-12-11T11:40:50Z",
+    "last": "2026-12-11T11:40:50Z",
+    "count": 1,
+    "message": "Readiness probe failed: Get \"http://10.52.1.22:8081/actuator/health/readiness\": read tcp 169.254.4.6:43468->10.52.1.22:8081: read: connection reset by peer"
+  },
+  {
+    "pod": "burst-f6-8cfcbf885-jgqw5",
+    "first": "2026-12-11T11:40:50Z",
+    "last": "2026-12-11T11:40:50Z",
+    "count": 1,
+    "message": "Readiness probe failed: Get \"http://10.52.1.23:8081/actuator/health/readiness\": dial tcp 10.52.1.23:8081: connect: connection refused"
+  },
+  {
+    "pod": "burst-f6-8cfcbf885-jlx2c",
+    "first": "2026-12-11T11:40:50Z",
+    "last": "2026-12-11T11:40:50Z",
+    "count": 1,
+    "message": "Readiness probe failed: Get \"http://10.52.1.21:8081/actuator/health/readiness\": dial tcp 10.52.1.21:8081: connect: connection refused"
+  }
+]

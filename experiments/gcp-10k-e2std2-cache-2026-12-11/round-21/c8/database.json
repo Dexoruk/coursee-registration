@@ -1,0 +1,11 @@
+{
+  "schema": "locust_dec06_21_c8",
+  "sections": 1200,
+  "initial_seats": 41965,
+  "seats_left": 28808,
+  "confirmed": 13157,
+  "inconsistent_sections": 0,
+  "students_with_seat": 3169,
+  "committed_batches": 3169,
+  "outbox_pending": 0
+}

@@ -1,0 +1,827 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[margin=2.4cm]{geometry}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{tabularx}
+\usepackage{amsmath}
+\usepackage{xcolor}
+\usepackage{hyperref}
+\usepackage{listings}
+\usepackage{caption}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=black,
+  urlcolor=blue!60!black,
+  citecolor=black
+}
+
+\captionsetup{font=small,labelfont=bf}
+\setlength{\parskip}{0.45em}
+\setlength{\parindent}{0pt}
+\renewcommand{\topfraction}{0.9}
+\renewcommand{\bottomfraction}{0.8}
+\renewcommand{\textfraction}{0.07}
+\renewcommand{\floatpagefraction}{0.75}
+\def\UrlBreaks{\do\/\do-\do_\do.}
+
+\lstset{
+  basicstyle=\ttfamily\small,
+  breaklines=true,
+  columns=fullflexible,
+  frame=none,
+  xleftmargin=1.2em
+}
+
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\newcolumntype{R}[1]{>{\raggedleft\arraybackslash}p{#1}}
+
+\title{\textbf{CMPE 48A Term Project: Final Report}\\[0.35em]
+\large Course Registration System on Google Cloud}
+\author{
+  \begin{tabular}{c@{\hspace{3cm}}c}
+    Doruk Okur & Ömer Taha Örnek \\
+    2021400057 & 2022400117
+  \end{tabular}
+}
+\date{11 December 2026}
+
+\begin{document}
+\maketitle
+
+\section{Introduction}
+
+At our university, course registration opens at a fixed time. Many students try to add their courses in the first minute. In Phase 1 we planned a registration system on Google Cloud and a Locust test that compares a fixed number of pods with autoscaling. This report describes what we built, how we deployed it, how we tested it, what caused the observed latencies, and what it would cost both for our experiments and for a full university deployment.
+
+Our main question was simple. If 10,000 students arrive in the first minute, how many of them get a course, and does Kubernetes autoscaling help? To answer it we ran the same opening 30 times: three GKE setups, ten times each, on the same nodes.
+
+The short answer is that autoscaling did not help. Six pods that were ready before the opening served the most students. On average 9,751 of 10,000 students had a confirmed seat at the end of the run with six ready pods, 8,302 with fixed two pods and 5,503 with autoscaling from two to six pods. The autoscaler asked for more pods about 22 seconds after the opening, but the extra pods became ready only after the rush was over.
+
+Inside the pods, almost every request thread was waiting for one of the pod's 8 database connections: nearly half of those waits were for PostgreSQL-backed login sessions and over a fifth were for an uncached opening-time check. Giving each pod 24 connections did not serve more students reliably: the queue moved into PostgreSQL, onto the row locks of popular sections. A code change that shortened those locks served fewer students, because each request then held its connection longer. Follow-up experiments on 11 December with a dedicated-CPU database VM (\texttt{e2-standard-2}), a 1-second opening-time cache, and an isolated 2-connection session pool further narrowed these bottlenecks (Section~\ref{sec:bottleneck}).
+
+\textbf{Original application:} \url{https://github.com/nassimnasr/coursee-registration}\\
+\textbf{Our repository:} \url{https://github.com/Dexoruk/coursee-registration}\\
+\textbf{Submitted code branch:} \texttt{master} (HEAD \texttt{68b2578}). File paths for the application, Terraform, and 5--6 December runs are on \texttt{master}. The 5--6 December experiments measured the pre-hardening image (\texttt{sha256:8d2e12fe...}, branch \texttt{cmpe48a/registration-opening}); commits \texttt{69c2eed} and \texttt{1c591cd} subsequently merged management-port readiness probes and database-level seat constraints into \texttt{master}, which we verified on 11 December.\\
+\textbf{Follow-up experiments \& report branch:} \texttt{experiments/dec11-followup}. To keep \texttt{master} completely untouched for submission, all 11 December artifacts---this updated report (\path{docs/final-report-v2.tex}, \path{docs/final-report-v2.pdf}, \path{docs/figures/diagnosis-fixed.pdf}), the single-load-node script adjustment (\path{loadtest/gke-pair/locust_run.py} and \path{opening_run.py}), and the three 11 December experiment folders (\path{experiments/gcp-10k-e2std2-locust-2026-12-11}, \path{gcp-10k-e2std2-gevent-2026-12-11}, and \path{gcp-10k-e2std2-cache-2026-12-11})---are published on \texttt{experiments/dec11-followup}. Our exploratory session-pool and cache code changes remain on an unmerged branch (\texttt{fix/quick-add-latency}).
+
+\section{The application}
+
+We started from an open-source Spring Boot application (Spring Boot 3.2.5, Java 21, Thymeleaf). We kept its login, course and registrar pages and added the parts that matter for an opening.
+
+\textbf{Student portal and opening time.} The portal looks like our university's registration portal. The Course List Preparation page is closed before the opening time. A student who opens it early sees a red notice and an empty Monday--Saturday timetable, and a Quick Add request returns HTTP 423. The opening time comes from the \texttt{REGISTRATION\_OPENS\_AT} setting. A registrar can override it at \texttt{/registrar/opening}. The override is stored in PostgreSQL, so every pod sees the same time.
+
+\textbf{Quick Add.} A student enters up to five courses (department, code and section) and submits them together. The answer has one result per course: \texttt{ADDED}, \texttt{CONSENT\_REQUIRED} or \texttt{SECTION\_FULL}. A full section is a correct answer, not an error.
+
+\textbf{Safe resubmission.} Each submission carries a request ID. The server saves the choices and results under the student and that ID. If the same submission arrives again, the server returns the saved results and adds nothing.
+
+\textbf{No overbooking.} One Quick Add runs in one database transaction. It locks the student row and then the chosen sections in ascending ID order, so two batches cannot deadlock. A full section, or one that needs consent, gets a shared lock, so many students can be told ``full'' at the same time. A section with free seats gets an exclusive lock, and the seat count and the registration row change in the same transaction. Web sessions are also stored in PostgreSQL, so any pod can serve a student's next request. On \texttt{master}, Flyway migration \texttt{V5\_1\_\_seat\_rules.sql} additionally enforces \texttt{seats\_available >= 0} and a partial unique index per student and section directly in PostgreSQL, and \texttt{RegistrationService} rejects registering for a second section of the same course.
+
+\textbf{Receipts.} A registration or drop writes a row to a \texttt{receipt\_outbox} table in the same transaction. Every 2 seconds each pod publishes up to 50 of these rows to Pub/Sub (\texttt{FOR UPDATE SKIP LOCKED}) and deletes them. The Cloud Function names each PDF after the registration ID and the action, and only creates it if it does not exist yet (\texttt{if\_generation\_match=0}), so a retried event cannot create a second file.
+
+\textbf{Test data.} The catalogue has 30 engineering courses from six departments, taken from the university catalogues. Each course has 40 synthetic sections, so there are 1,200 sections and 41,965 seats. Section 01 of IE 306 starts full, and both section 01 of CMPE 343 and section 40 of every course require instructor consent (\texttt{V4\_\_engineering\_catalog.sql}).
+
+\section{Cloud architecture}
+
+Figure~\ref{fig:arch} shows the deployed experiment architecture. We verified it against the Terraform files in \texttt{infra/} and the Kubernetes files in \texttt{deploy/}. Table~\ref{tab:components} lists each component.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[page=2,trim=68pt 280pt 68pt 285pt,clip,width=0.92\textwidth]{final-report.pdf}
+  \caption{Final architecture. Terraform (\texttt{infra/}) creates every box except the load generators; \texttt{deploy/apply.sh} creates the Kubernetes objects. The database VM also reads its password from Secret Manager when it boots. The load balancer is internal, so for the demo we reach the portal through a \texttt{kubectl port-forward} tunnel.}
+  \label{fig:arch}
+\end{figure}
+
+\textbf{How the parts work together.} A student's browser sends HTTP requests to the internal load balancer, which forwards them to a ready app pod. The pod reads and writes PostgreSQL over TLS: the session, the catalogue, the seats and the registrations. When a registration commits, the outbox row goes into the same transaction. A background task in the pod later publishes the event to Pub/Sub. Eventarc delivers it to the Cloud Function, which writes the PDF to the private bucket. When the student asks for a receipt, the pod checks the owner in PostgreSQL and downloads the PDF from the bucket with its own service account. The VM is the only stateful part. All pods share it, so it is also the shared bottleneck we expected in Phase 1.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Components, their configuration and their role.}
+  \label{tab:components}
+  \small
+  \begin{tabular}{L{2.2cm}L{3.1cm}L{9.6cm}}
+    \toprule
+    Component & GCP service & Configuration and role \\
+    \midrule
+    Network & VPC, Cloud Router, Cloud NAT & Own VPC with a node subnet (\texttt{10.48.0.0/24}, plus pod and service ranges) and a database subnet (\texttt{10.48.1.0/24}). NAT gives outbound access. No resource has a public IP. \\
+    Cluster & GKE Autopilot, regional & Private nodes, Regular release channel, Workload Identity, Secret Manager add-on. \\
+    Web app & Kubernetes Deployment & Spring Boot pods. Each requests 0.5 vCPU and 1 GiB (memory limit 1 GiB) and has a pool of 8 database connections. Dec 5--6 tests used \texttt{/health} on port 8080 (5 s period, 2 s timeout, 12 failures allowed); \texttt{master} (\texttt{69c2eed}) moves probes to management port 8081 (\texttt{/actuator/health/readiness}, 3 failures allowed) with graceful shutdown and a \texttt{PodDisruptionBudget}. \\
+    Autoscaler & Horizontal Pod Autoscaler & 2 to 6 pods, target 60\% of requested CPU. \\
+    Entry point & Internal load balancer & Service \texttt{course-portal}, reachable only inside the VPC. A ClusterIP Service is used for port-forwarding and in-cluster tests. \\
+    Database & Compute Engine VM & \texttt{e2-small} (baseline) or \texttt{e2-standard-2} (11 Dec follow-up), Debian 12, PostgreSQL 15, 20 GiB balanced disk, zone \texttt{us-central1-a}. TLS and SCRAM passwords only. Port 5432 open only to the node and pod ranges. Ops Agent sends memory metrics. \\
+    Images & Artifact Registry & Docker repository for the app and Locust images. \\
+    Secrets & Secret Manager & Database, JWT and registrar passwords, generated by Terraform. Pods read them through a CSI volume. \\
+    Events & Pub/Sub & One topic for registration and drop events. \\
+    Function & Cloud Functions 2nd gen, Eventarc & Python 3.12, 1 vCPU, 512 MiB, 30 s timeout, at most 5 instances with 8 requests each, internal ingress only, retries on failure. Writes one PDF per event. \\
+    Storage & Cloud Storage & Private receipts bucket (uniform access, public access blocked) and a bucket for the function source. \\
+    Identity & IAM service accounts & Separate accounts for nodes, app, database VM, function, Eventarc trigger and function build. Each has only the roles it needs, for example the app may publish to the topic and read the receipts bucket. \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\section{Deployment process}
+
+We deploy in seven steps. The exact commands are documented in \texttt{README.md}.
+
+\begin{enumerate}
+  \item \textbf{Prepare.} Install the Google Cloud CLI, Terraform (1.10 or newer), \texttt{kubectl} with the GKE auth plugin, and Docker. Sign in to \texttt{gcloud} and to Application Default Credentials. Copy \texttt{infra/terraform.tfvars.example} to \texttt{terraform.tfvars} and set the project ID (it already defaults to \texttt{db\_machine\_type = "e2-small"}; set \texttt{"e2-standard-2"} for dedicated-CPU runs).
+  \item \textbf{Check the Terraform code offline.} Run \texttt{terraform init -backend=false}, \texttt{terraform validate} and \texttt{terraform test} in \texttt{infra/}. The test uses mock providers. It checks, among other things, that the cluster is Autopilot, that the database has no public IP and that the receipts bucket is private.
+  \item \textbf{Create the infrastructure.} Run \texttt{terraform plan -out=course.tfplan}, review the plan and run \texttt{terraform apply course.tfplan}. Terraform turns on 14 Google APIs and creates everything in Table~\ref{tab:components}. The VM's startup script installs PostgreSQL, allows only TLS connections from the cluster ranges, reads the database password from Secret Manager and installs the Ops Agent.
+  \item \textbf{Build and push the image.} The Dockerfile builds the JAR with Maven and runs it as a non-root user. We push it to Artifact Registry:
+\begin{lstlisting}
+gcloud auth configure-docker us-central1-docker.pkg.dev
+docker buildx build --platform linux/amd64 --tag IMAGE --push .
+\end{lstlisting}
+  \item \textbf{Deploy to GKE.} Run \texttt{bash deploy/apply.sh IMAGE hpa} (or \texttt{fixed}). The script reads the Terraform outputs and creates the namespace and a Kubernetes service account linked to the app's IAM account. It writes a ConfigMap with the opening time, the JDBC URL (TLS required), a 30-second wait for a database connection and the receipt settings. It applies the Deployment and the secret mount, then the HPA (or scales to two pods and removes the HPA), then the internal load balancer, and waits for the rollout. Flyway creates the schema and the catalogue on the first start.
+  \item \textbf{Open the portal.} \texttt{bash deploy/open-portal.sh PROJECT\_ID} opens a port-forward tunnel to \url{http://127.0.0.1:8486} and reconnects if a pod is replaced. Load tests run inside the VPC.
+  \item \textbf{Clean up.} Delete the \texttt{course-portal} Service first so GKE releases the load balancer. Export results, empty the receipts bucket and destroy the infrastructure with Terraform.
+\end{enumerate}
+
+\section{Experiment design}
+
+\subsection{The student workload in Locust}
+
+We wrote the student's behaviour as a Locust scenario in \texttt{loadtest/quick\_add.py}.
+
+\begin{enumerate}
+  \item Before the opening, every student signs in through the normal login form. The client keeps the session cookie and the CSRF token.
+  \item Student $i$ of $N$ requests Course List Preparation $60 \cdot i / N$ seconds after the opening. So arrivals are spread evenly over the first minute.
+  \item After the page arrives, the student waits 1 to 6 seconds to ``choose'' courses.
+  \item The student sends one Quick Add with four or five sections from their own department. For one student in four, one of the choices is CMPE 150.01. The choices are fixed per student, so every run asks for the same 45,000 choices.
+  \item There are no retries. The page timeout is 45 seconds and the Quick Add timeout is 60 seconds.
+\end{enumerate}
+
+The scenario counts each course result (\texttt{ADDED}, \texttt{CONSENT\_REQUIRED}, \texttt{SECTION\_FULL}) apart from HTTP errors. Locust's spawn rate only sets how fast the students sign in. The opening itself is driven by a shared start time (\texttt{OPENING\_EPOCH}). The command we documented for the 200-student race is:
+\begin{lstlisting}
+export OPENING_USERS=200 OPENING_SCENARIO=race WORKER_COUNT=1
+locust --headless --only-summary -f loadtest/quick_add.py \
+  --host "$HOST" -u "$OPENING_USERS" -r 10 -t 4m \
+  --csv "$OPENING_RESULTS/race"
+\end{lstlisting}
+For 10,000 students we set \texttt{OPENING\_SCENARIO=mixed}, \texttt{OPENING\_USERS=10000}, \texttt{WORKER\_COUNT=4} and ran four Locust processes.
+
+For the 10,000-student runs on GKE we needed one record per student and one exact start second for all load generators. So we ran the same scenario in a small gevent client, \path{loadtest/gke-pair/worker.py}. It imports the choice generator and the form parsing from the Locust file, so students, choices, timing and timeouts are the same (plus an 8-second connection timeout). Four Kubernetes Job pods ran it, two on each of two load nodes, each with 2 vCPU and 3 GiB and 2,500 students. After the last sign-in we waited 75 seconds, then started all four at the same UTC second. To check that this client did not shape the result, we also ran the opening with distributed Locust itself (Section~\ref{sec:locust}).
+
+\subsection{How we got to the final design}
+
+We reached the final setup in steps. Each development run was run once. The data are in the folders \texttt{local-2026-12-04}, \texttt{gcp-2026-12-04} and \texttt{gcp-10k-2026-12-04} under \texttt{experiments/}.
+
+On a laptop, 200 students raced for one 35-seat section. They got exactly 35 seats and 165 \texttt{SECTION\_FULL} answers, with no errors. The first race on GKE gave HTTP 500 to 51 of the 193 students who reached Quick Add, because pods timed out waiting for a database connection. We raised that wait from 3 to 30 seconds. The repeat gave 35 seats, 165 full answers, 0 failures out of 200 and exactly 35 PDFs.
+
+In the first 10,000-student runs on GKE, only 5,751 (fixed two), 6,542 (autoscaling) and 5,581 (six pods) of 10,000 students got a seat. With six pods, no pod was ready from 22 to 48 seconds, because three failed health checks took a pod out of service. We allowed 12 failures instead. Then 3,339 students who sent Quick Add got no valid answer, and a median of 38 of 48 database sessions waited on row locks. We gave full and consent-only sections a shared lock and kept one lock order. After that, 9,787 of 10,000 students got a seat with six pods, and a median of 3 sessions waited on locks.
+
+Two lessons shaped the final design. First, placement matters. In the early runs we had not fixed where the pods ran. The database VM is in \texttt{us-central1-a}, but app pods could be placed in other zones of the region, and some were. After we pinned the pods to \texttt{us-central1-a}, the app pods of each setup still landed on a different number of nodes (one node for fixed two pods, four for autoscaling), and some shared a node with the load generators. Second, one run per setup was not enough. With fixed two pods, 9,333 of 10,000 students saw an added course within 60 seconds in one round and 1,828 in the next, and we could not tell how much of that came from the zone change. So we repeated every setup ten times on the same three nodes.
+
+\subsection{The main series}
+
+Table~\ref{tab:protocol} lists the settings of the main series (saved in \path{experiments/gcp-10k-matched-2026-12-05/protocol.json}). The only thing we changed on purpose was the pod setup. The ten blocks each ran all three setups. We rotated the order so that each setup ran first, second and third three or four times. Each run used a fresh database schema with the same starting seats and no registrations. After each run we waited until the receipt outbox was empty before the next run started.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Settings of the main series.}
+  \label{tab:protocol}
+  \small
+  \begin{tabular}{L{3.5cm}L{11.5cm}}
+    \toprule
+    Setting & Value \\
+    \midrule
+    Pod setups (independent variable) & Fixed 2: two pods, no HPA. Autoscaling 2--6: HPA with minimum 2, maximum 6, target 60\% CPU, two ready pods at the start. 6 ready at opening: six pods, all ready before the opening. \\
+    Repetitions & 10 blocks $\times$ 3 setups = 30 runs, 5 December 2026, 09:29 to 22:31 UTC \\
+    Students & 10,000, all signed in before the opening; arrivals over 60 s; 4 or 5 choices each, 45,000 in total; 1--6 s to choose; no retries \\
+    Data & 1,200 sections, 41,965 seats, zero registrations at the start \\
+    App & One image digest for all runs; 0.5 vCPU and 1 GiB per pod; 8 database connections per pod \\
+    Placement & All app pods, including pods added by the HPA, on one node. The four load pods on two other nodes. The same three nodes in all 30 runs, all in \texttt{us-central1-a} like the database VM. \\
+    Database & One \texttt{e2-small} VM \\
+    Receipts & On during the load. Outbox emptied before the next run. \\
+    Primary measure & Students who saw at least one \texttt{ADDED} result within 60 s of the opening \\
+    Final measure & Students with at least one confirmed registration in the audited database \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Three blocks had interruptions. In block 7 we had to sign in to GCP again before the six-pod run, so we restarted the app and the student sign-ins before any measured request. In block 8 an API call timed out during the receipt check after the workload had finished. In block 10 our GCP session broke after the fixed-two run, and the other two runs started 8 hours 16 minutes later on the same three nodes.
+
+\subsection{What we measured}
+
+The \textbf{client trace} has one row per student with send times, latencies, the course results or the error type. After each run a \textbf{database audit} counted confirmed registrations, seats left, students with a seat, sections with a wrong seat count and pending outbox rows. We sampled \textbf{Kubernetes} pod counts (requested, existing, ready) about every 6 seconds. \textbf{Cloud Monitoring} gave one-minute samples of container CPU and memory, node CPU, and the database VM's CPU, memory and disk latency. Every 3 seconds we counted the app's \textbf{PostgreSQL} sessions in \texttt{pg\_stat\_activity} by state: idle in a transaction, or active and either running (no wait event), waiting on a lock or waiting on disk. From these we report students served, latency (p95 of successful requests), throughput (successful responses per second), failures, pod readiness, CPU and memory.
+
+\section{Results}
+
+\subsection{Students served}
+
+Table~\ref{tab:outcomes} gives the outcome of the 30 runs. Figure~\ref{fig:comparison} shows every run. Appendix~\ref{app:runs} lists each run.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Outcomes per run: mean of 10 runs, with the lowest and highest run in brackets. Each run had 10,000 students and 45,000 planned choices. Source: \texttt{runs.csv}.}
+  \label{tab:outcomes}
+  \small
+  \begin{tabular}{L{5.8cm}R{2.8cm}R{2.8cm}R{2.8cm}}
+    \toprule
+    & Fixed 2 & Autoscaling 2--6 & 6 ready at opening \\
+    \midrule
+    Saw an added course within 60 s & 1,924.9 & 1,210.4 & 2,895.1 \\
+    & [1,561--2,516] & [766--1,630] & [2,014--3,430] \\
+    Confirmed seat at the end & 8,301.8 & 5,502.6 & 9,751.2 \\
+    & [7,500--9,805] & [2,874--9,799] & [9,480--9,821] \\
+    Confirmed registrations & 32,973.0 & 22,383.1 & 36,623.6 \\
+    & [30,575--36,739] & [11,921--36,737] & [36,027--36,739] \\
+    Received the preparation page & 8,328.9 & 5,522.6 & 9,929.9 \\
+    & [7,500--10,000] & [2,874--9,999] & [9,585--10,000] \\
+    Page failures & 1,671.1 & 4,477.4 & 70.1 \\
+    & [0--2,500] & [1--7,126] & [0--415] \\
+    Quick Add failures & 64.1 & 320.2 & 1.0 \\
+    & [0--608] & [0--1,782] & [0--6] \\
+    Got an answer, but every choice rejected & 27.1 & 20.0 & 178.6 \\
+    & [0--195] & [0--200] & [104--211] \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.92\textwidth]{../experiments/gcp-10k-matched-2026-12-05/comparison.pdf}
+  \caption{Students who got at least one course. Left: saw it on screen within 60 seconds. Right: confirmed in PostgreSQL at the end of the run. Note that Block 10 resumed after an 8-hour pause.}
+  \label{fig:comparison}
+\end{figure}
+
+Six pods that were ready at the opening gave the best result on both measures. On average, 2,895 of 10,000 students saw an added course within 60 seconds, and 9,751 of 10,000 had a confirmed seat at the end. Autoscaling gave the worst result, with 1,210 and 5,503. Fixed two pods were in between.
+
+The spread is as important as the mean. With six ready pods the final count stayed between 9,480 and 9,821. With autoscaling it went from 2,874 to 9,799. Notice also that ``got an answer, but every choice rejected'' is higher for six ready pods (178.6 vs.\ 27.1 and 20.0) because six pods allowed almost all 10,000 students to reach Quick Add and fill popular sections, leaving latecomers with all-full or consent-only choices rather than page timeouts.
+
+The 60-second measure is strict: a student who arrives at second 58 cannot finish within 60 seconds, however fast the system is. When all 10,000 students got through, PostgreSQL confirmed 36,739 registrations; the other choices were full or needed consent. So 36,739 of 45,000 was the most any run could reach.
+
+The database kept seats correct in every run. In all 30 runs, confirmed registrations plus remaining seats equalled the 41,965 starting seats, and no section was oversold.
+
+Figure~\ref{fig:paired} compares autoscaling with six ready pods inside each block. Six ready pods were ahead in 10 of 10 blocks on both measures (exact two-sided sign test $p = 2/2^{10} \approx 0.002$). The smallest gap was 1,244 students at 60 seconds (block 6) and 22 students at the end (block 4). Fixed two pods were also ahead of autoscaling in 10 of 10 blocks at 60 seconds ($p \approx 0.002$) and in 9 of 10 blocks at the end. Excluding block 10 (which had an 8-hour pause) leaves the ranking and conclusions unchanged.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.78\textwidth]{../experiments/gcp-10k-matched-2026-12-05/paired-difference.pdf}
+  \caption{Autoscaling minus six ready pods, per block (negative means six ready pods served more students). Bottom: ready pods in each autoscaling run.}
+  \label{fig:paired}
+\end{figure}
+
+\subsection{Latency, throughput and errors}
+
+\begin{table}[htbp]
+  \centering
+  \caption{Latency, throughput and failures: mean of 10 runs, lowest and highest run in brackets. Latency counts successful requests only. Sources: \texttt{runs.csv} and the student traces.}
+  \label{tab:latency}
+  \small
+  \begin{tabular}{L{5.5cm}R{3.0cm}R{3.0cm}R{3.0cm}}
+    \toprule
+    & Fixed 2 & Autoscaling 2--6 & 6 ready at opening \\
+    \midrule
+    Preparation page p95 (s) & 43.3 [39.8--44.1] & 43.5 [42.2--45.4] & 35.0 [29.7--43.4] \\
+    Quick Add p95 (s) & 52.0 [39.8--60.3] & 53.4 [42.4--60.0] & 36.3 [30.7--49.4] \\
+    Page request to Add result p95 (s) & 93.7 [79.0--105.6] & 87.9 [75.2--106.9] & 66.1 [58.9--81.0] \\
+    Successful responses/s, 0--60 s & 117.3 [105.6--130.7] & 85.2 [58.5--102.1] & 148.8 [136.2--158.4] \\
+    Peak successful responses/s (5 s) & 169.0 [142.6--218.6] & 173.9 [90.6--295.6] & 262.8 [238.6--296.6] \\
+    Failed requests, page + Quick Add & 1,735.2 & 4,797.6 & 71.1 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Table~\ref{tab:latency} and Figure~\ref{fig:latency} show the request side. With two ready pods the page p95 sits just under the 45-second timeout, because slower requests became failures. So the failure counts say more than the p95. The ``page request to Add result'' time includes the 1--6 seconds the student spends choosing.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[page=8,trim=55pt 642pt 55pt 60pt,clip,width=0.96\textwidth]{final-report.pdf}
+  \caption{Latency, throughput and failures in each run.}
+  \label{fig:latency}
+\end{figure}
+
+Six ready pods returned 148.8 successful responses per second in the first minute, against 117.3 for fixed two pods and 85.2 for autoscaling. For comparison, the page requests alone arrived at 166.7 per second (10,000 in 60 seconds).
+
+Over all 30 runs (300,000 page requests and 237,814 Quick Add requests), almost every failure was a client read timeout, with no connection errors: 16,711 of 100,000 page requests timed out with fixed two pods, 44,774 of 100,000 with autoscaling and 700 of 100,000 with six ready pods. Only two server errors (HTTP 500) occurred across the entire 30-run series, both in block 5 with six ready pods (one preparation page at 32.1 s and one Quick Add at 36.4 s, each just past HikariCP's 30-second connection-acquisition timeout). So the failed requests reached a pod and waited there.
+
+A \emph{timed-out} Quick Add did not mean a lost seat: in every run, all 641 (fixed two), 3,202 (autoscaling) and 9 (six ready) students whose Quick Add hit the 60-second read timeout still had their seats committed in PostgreSQL, and resending the same request ID would return the saved result. Only the single HTTP 500 Quick Add in block 5 failed before committing a seat.
+
+\subsection{Where students were at 60 seconds}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.78\textwidth]{../experiments/gcp-10k-matched-2026-12-05/first-minute-extremes.pdf}
+  \caption{State of all 10,000 students at the 60-second mark, in the best and the worst run of each setup.}
+  \label{fig:at60}
+\end{figure}
+
+Figure~\ref{fig:at60} shows the best and the worst run of each setup at the 60-second mark. In every one of these runs the largest group was still waiting for the page. On average 4,887 of 10,000 students were waiting for the page at 60 seconds with fixed two pods, 6,096 with autoscaling and 3,968 with six ready pods. Almost nobody had a failed request yet, because the timeouts are 45 and 60 seconds.
+
+\subsection{What the autoscaler did}
+
+The HPA asked for more pods 21.8 seconds after the opening on average (13.3 to 32.6 seconds). Kubernetes created the first new pod at about the same time (23.1 seconds on average). But the number of ready pods first went above two only at 96.9 seconds on average, and at 78.0 seconds in the best run. That is after the 60-second rush. So during the rush, every autoscaling run was served by two pods, just like the fixed setup.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[page=9,trim=60pt 606pt 60pt 60pt,clip,width=0.95\textwidth]{final-report.pdf}
+  \caption{(a) Students who had received the preparation page, over time. (b) Ready pods, and the pods requested by the HPA.}
+  \label{fig:hpa}
+\end{figure}
+
+Figure~\ref{fig:hpa}a shows the effect. Up to 15 seconds the fixed and the autoscaling curves are the same: 905 and 908 students had received the page. After that autoscaling falls behind. At 30 seconds it is 1,860 against 2,261, and at 60 seconds 3,903 against 5,113.
+
+Figure~\ref{fig:hpa}b also shows that the ready count fell to zero in all three setups shortly after the rush. This happened in 29 of 30 runs, first between 63.5 and 76.5 seconds after the opening. We discuss it in Section~\ref{sec:readiness}.
+
+\subsection{Resource usage}
+
+\begin{table}[htbp]
+  \centering
+  \caption{Resource usage, mean of 10 runs unless noted. ``First minute'' is the one-minute sample from 0 to 60 s after the opening. Pod memory reports non-evictable memory averaged across all existing pods at 60 s (which includes newly started pods in autoscaling). Sources: \texttt{runs.csv}, \texttt{resources.csv}, \texttt{nodes-and-disk.csv}, \texttt{postgres.csv}.}
+  \label{tab:resources}
+  \small
+  \begin{tabular}{L{8.4cm}R{1.9cm}R{2.4cm}R{1.8cm}}
+    \toprule
+    & Fixed 2 & Autoscaling 2--6 & 6 ready \\
+    \midrule
+    CPU of the starting pods, first minute (cores, all pods) & 1.50 & 1.26 & 2.95 \\
+    CPU of the four new pods, first minute (cores) & -- & 1.11 & -- \\
+    App node CPU, highest one-minute sample in 0--180 s, any run & 30.0\% & 54.1\% & 55.4\% \\
+    Load node CPU, one-minute sample ending in 0--60 s & 7.3\%, 7.8\% & 7.7\%, 8.2\% & 8.4\%, 9.1\% \\
+    App pod memory at 60 s, mean over pods (MiB) & 503 & 286 & 457 \\
+    Database VM CPU, 0--60 s (\% of allocation) & 56.0\% & 51.5\% & 89.2\% \\
+    Database VM CPU, 60--120 s (\% of allocation) & 128.9\% & 112.6\% & 191.5\% \\
+    Database VM memory used & 29.3\% & 29.3\% & 34.1\% \\
+    Database disk latency, one sample (ms) & 0.59 & 0.59 & 0.59 \\
+    \midrule
+    App connections to PostgreSQL, 0--60 s & 16.0 & 17.3 & 48.0 \\
+    \quad idle in transaction & 9.66 & 9.77 & 25.61 \\
+    \quad active & 1.16 & 1.00 & 10.02 \\
+    \qquad of which waiting on a lock & 0.64 & 0.69 & 9.26 \\
+    \qquad of which running on CPU & 0.28 & 0.16 & 0.37 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Table~\ref{tab:resources} and Figures~\ref{fig:cpu} and \ref{fig:pg} show the resources. The app node was never close to full: its highest one-minute CPU sample in the first three minutes of any run was 55.4\%. The load nodes' samples were 12\% or less, so the load generators were not a limit. Section~\ref{sec:db-next} discusses the database.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[page=10,trim=92pt 612pt 92pt 60pt,clip,width=0.90\textwidth]{final-report.pdf}
+  \caption{(a) CPU of the app node, every one-minute sample of all runs. (b) CPU of the database VM in three one-minute windows (same color coding as panel a). The \texttt{e2-small} is a shared-core machine and can burst above 100\% of its allocation.}
+  \label{fig:cpu}
+\end{figure}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[page=10,trim=108pt 438pt 108pt 274pt,clip,width=0.86\textwidth]{final-report.pdf}
+  \caption{State of the application's PostgreSQL connections during the first minute (mean over all 3-second samples of the 10 runs).}
+  \label{fig:pg}
+\end{figure}
+
+\section{Discussion}
+
+\subsection{Why six ready pods won}
+
+Six ready pods had three times the pods and three times the database connections (48 instead of 16) from the first second. They returned more pages in the first minute (6,031 on average against 5,113 for fixed two pods) and answered Quick Add faster. Only 70 of 10,000 page requests failed on average. The price is four extra pods for the minutes around the opening.
+
+\subsection{Why autoscaling trailed even fixed two pods}
+\label{sec:why-hpa-trailed}
+
+This is the open question of our project. Both setups had exactly two ready pods during the rush, yet autoscaling served fewer students in 10 of 10 blocks at 60 seconds. The curves split after about 15 seconds, which is when the HPA started to ask for pods. So starting the new pods seems to have slowed down the two pods that were serving students. We have three observations but no proof.
+
+\begin{enumerate}
+  \item \textbf{CPU.} The four new pods used 1.11 cores during the first minute on the same node. The two serving pods used 1.26 cores, against 1.50 in the fixed setup. But the node was not full: its highest one-minute sample in any autoscaling run was 54.1\%. So ``the new pods starved the node of CPU'' is not supported as the main cause. One-minute averages can hide short peaks, so we cannot rule it out either.
+  \item \textbf{Database.} Each new pod opens its own database connections and runs Flyway's start-up check against PostgreSQL. The number of app connections went above 16 during autoscaling runs (17.3 per sample on average in the first minute).
+  \item \textbf{Our test harness.} Our seat-count audit query ran at every pod start. In autoscaling runs the four new pods ran it while requests were still in flight: the pod logs place it between 42.8 and 82.0 seconds after the opening, for 40 of 40 new pods. In the fixed and six-pod runs all pods started before the opening.
+\end{enumerate}
+
+We have not isolated which of these, if any, caused the gap. Section~\ref{sec:bottleneck} rules out the third and narrows the other two.
+
+\subsection{The database is the next bottleneck}
+\label{sec:db-next}
+
+The PostgreSQL samples show where the time went (Figure~\ref{fig:pg}). With two pods, about 9.7 of 16 app connections were idle in a transaction during the first minute, and about 1.2 were active. ``Idle in transaction'' means the application had opened a transaction and PostgreSQL was waiting for its next statement. Sessions running on the database CPU averaged 0.28. So during the rush the database server was mostly waiting on the application, not the other way round.
+
+With six pods, 25.6 of 48 connections were idle in a transaction and 10.0 were active. Of the active ones, 9.3 were waiting for a row lock. We think many of the lock holders were the idle-in-transaction sessions, but our samples do not link a waiting session to the session that holds the lock.
+
+Each pod has only 8 connections. While most of them sit in open transactions, the pod's other requests, including page loads and the health check, wait for a free connection. This fits the slow pages we measured. Section~\ref{sec:bottleneck} measures the wait inside the pool.
+
+The database VM also worked hard once more requests reached it. In the minute after the rush its CPU was at 112.6\% to 191.5\% of its allocation on average, so it was using burst capacity. Disk latency stayed below 1 ms and memory use between 29\% and 35\%. So once the application holds connections for a shorter time, the size of the database VM is the next thing to check.
+
+\subsection{The readiness check removed every pod}
+\label{sec:readiness}
+
+During the 5--6 December experiments, our readiness check called \texttt{/health}, which ran \texttt{SELECT 1} through the same 8-connection pool with a 2-second timeout. Right after the rush, the check failed 12 times in a row on every pod, and Kubernetes marked all pods not ready. This happened in 29 of 30 runs, in all three setups. In our test every student had already sent the page request by then, and we saw no connection errors, so it did not cause the failures we counted. In a real opening, a student who refreshed in that window would find no ready pod. On \texttt{master} (commit \texttt{69c2eed}), we subsequently moved readiness and liveness probes to a separate management port (8081, \texttt{/actuator/health/readiness}), which eliminated this outage in all six 11 December follow-up runs (Section~\ref{sec:dec11}).
+
+\subsection{What happens when a part fails}
+
+The failures we counted in the experiments were client timeouts (Table~\ref{tab:latency}). Table~\ref{tab:failures} looks at the other kind of failure: a component that stops working or falls behind. We saw two of them during the runs. The other two follow from the design, and we did not test them.
+
+A failure test would delete one of the six ready pods 20 seconds into the opening and count, as before, students with a seat, timeouts and the time until six pods are ready again. We did not run it.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Component failures, what the student sees, and how we know.}
+  \label{tab:failures}
+  \small
+  \begin{tabular}{L{2.8cm}L{8.4cm}L{3.7cm}}
+    \toprule
+    Failure & What happens & Evidence \\
+    \midrule
+    Receipt function overloaded & The registration and its outbox row commit in one transaction, and a pod publishes the outbox every 2 seconds. Pub/Sub keeps each event and Eventarc retries it. The function names the PDF after the registration and writes it only if it does not exist, so a retry cannot make a second file. No Quick Add waits for a receipt. & Seen: 85,954 \texttt{4xx} and 5,487 \texttt{5xx} out of 102,353 calls at first; every outbox drained to Pub/Sub (GCS PDF creation lags behind; see Section~\ref{sec:limitations}). \\
+    Health check under load & Old \texttt{/health} waited on the same 8 DB connections as students, marking every pod not ready after the rush (Section~\ref{sec:readiness}). Fixed on \texttt{master} via port-8081 probes. & Seen in 29 of 30 Dec 5 runs; 0 of 6 runs after port-8081 fix (11 Dec). \\
+    One app pod crashes & Kubernetes restarts the container and the Service sends new requests to the other pods. Sessions are in PostgreSQL, so students stay signed in. A Quick Add that was cut off can be sent again: its request ID returns the saved result instead of a second registration. & By design, not tested. \\
+    PostgreSQL VM fails & Sign-in, the course list and registration all stop. The VM is the single point of failure of the system. In production we would use Cloud SQL with high availability and backups. & By design, not tested. \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\section{Bottleneck diagnosis and fix}
+\label{sec:bottleneck}
+
+Section~\ref{sec:db-next} left two questions open: whether the pods were waiting for their 8 database connections, and whether more connections would serve more students. We answered the first with one extra opening, the second with eight more, and then ran additional targeted experiments on 11 December to test database VM sizing, opening-time caching, and session-pool isolation.
+
+\subsection{Where the request threads waited}
+\label{sec:dumps}
+
+We ran one more fixed-two opening with the workload of the main series and recorded more: a Java thread dump of both pods at 10, 20, 30, 40 and 50 seconds after the opening and PostgreSQL's connection states every 2 seconds. Each thread dump lists what each of a pod's 200 request threads was doing at that moment.
+
+In every dump, 189 to 193 of a pod's 200 request threads (1,914 of 2,000 observations, 95.7\%) were blocked in \texttt{HikariPool.getConnection}, waiting for one of the pod's 8 database connections (Figure~\ref{fig:diagnosis}). The remaining 7 to 11 threads per pod (86 observations) were active outside \texttt{getConnection}---at most 8 holding a DB connection at once, with the rest executing Java/HTTP work without holding a connection.
+
+Breaking down all 1,914 waiting-thread stack traces reveals three distinct sources of pool demand:
+\begin{itemize}
+  \item \textbf{Login sessions (48.6\%):} 457 waiting to read and 474 waiting to write the student's login session in PostgreSQL (Spring Session JDBC), which borrows a connection at the start and end of every request.
+  \item \textbf{Uncached opening-time check (21.2\%):} 406 waiting in \path{OpeningWindow.getOpensAt()} (\path{OpeningGate.preHandle}), which queries \texttt{registration\_window} in PostgreSQL on every \texttt{/courses} and \texttt{/quick-add} request.
+  \item \textbf{Endpoint work (30.1\%):} 415 in \texttt{CourseController} (\texttt{courses}), 161 in \texttt{QuickAddService} (\texttt{add}), and 1 in \texttt{HealthController} (\texttt{health}). Because the session filter (931) and opening gate (406) run before controller routing, 69.9\% of waiting stack traces do not distinguish page requests from Quick Add requests.
+\end{itemize}
+
+At the same moments PostgreSQL had little to do. In the first minute, an average of 1.3 of the 16 connections were running a statement and 9.1 were idle in a transaction. So the queue was in front of the pool, inside the pods, and not in the database.
+
+This opening served 955 students in the first 60 seconds and 5,296 by the end. That is far below the 5 December mean for the same setup (1,925 and 8,302), and the same as the fixed-two runs without extra recording on 6 December (Table~\ref{tab:pool}). The extra recording therefore did not cause the drop. We discuss the drop in Section~\ref{sec:variation}.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.96\textwidth]{figures/diagnosis-fixed.pdf}
+  \caption{Diagnosis opening, fixed 2 pods with 8 connections each. (a) State of each pod's 200 request threads in each thread dump, mean of the two pods (at most 8 of the ``Active'' threads can hold a DB connection simultaneously). (b) State of the 16 application connections in PostgreSQL, sampled every 2 seconds. Source: \texttt{experiments/gcp-10k-diagnosis-2026-12-06/run-r1/diag2}.}
+  \label{fig:diagnosis}
+\end{figure}
+
+\subsection{The change we tested: 24 connections per pod}
+
+If the pool was the queue, a larger pool should serve more students. We made the pool size a setting (\texttt{DB\_POOL\_SIZE}) and raised PostgreSQL's connection limit from the default of 100 to 200 in the VM's start-up script, which Terraform applies (six pods with 24 connections need 144). We then ran two rounds on 6 December. Each round had four openings: fixed two pods with the old 8 connections as the control, and fixed two, autoscaling 2--6 and six ready pods with 24 connections each. The second round ran the setups in reverse order. The workload, image, nodes and audit were those of the main series.
+
+\begin{table}[htbp]
+  \centering
+  \caption{8 against 24 connections per pod, 6 December. Mean of 2 runs, both runs in brackets. ``Waiting on a row lock'' is the highest PostgreSQL sample in the first 60 s. Source: \texttt{experiments/gcp-10k-pool-2026-12-06/pool-summary.csv}.}
+  \label{tab:pool}
+  \small
+  \begin{tabular}{L{4.8cm}R{2.3cm}R{2.3cm}R{2.4cm}R{2.3cm}}
+    \toprule
+    & Fixed 2, 8 conn. & Fixed 2, 24 conn. & Autoscaling, 24 conn. & 6 ready, 24 conn. \\
+    \midrule
+    Saw an added course within 60 s & 1,044 & 1,346 & 866 & 1,686 \\
+    & [1,089; 998] & [1,279; 1,412] & [817; 916] & [1,674; 1,699] \\
+    Confirmed seat at the end & 5,232 & 5,758 & 2,115 & 9,605 \\
+    & [5,384; 5,080] & [4,296; 7,219] & [2,079; 2,151] & [9,571; 9,639] \\
+    Page timeouts & 4,768 & 4,243 & 7,885 & 131 \\
+    App connections to PostgreSQL & 16 & 48 & 48 at start (peak 56--57) & 144 \\
+    Waiting on a row lock, highest & 5; 9 & 42; 44 & 42; 44 & 139; 139 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Table~\ref{tab:pool} and Figure~\ref{fig:pool} give the outcome. With fixed two pods, 24 connections gave 1,346 students an added course in the first minute, against 1,044 with 8. At the end of the run, 5,758 had a seat against 5,232, but the two runs with 24 connections differed by 2,923 students (4,296 and 7,219). Six ready pods with 24 connections gave 9,605 students a seat, close to the 9,751 they reached with 8 connections on 5 December. So more connections helped a little in the first minute and did not change the final result reliably.
+
+Figure~\ref{fig:locks} shows why. With 8 connections per pod, at most 9 connections ever waited on a row lock. With 24, up to 44 of the 48 connections waited on a row lock between 15 and 35 seconds after the opening (primarily \texttt{Lock:tuple} and \texttt{Lock:transactionid} waits). With six pods and 144 connections, up to 139 waited. The extra connections let more Quick Adds into the database at once, and they then queued on the same rows: a Quick Add locks the row of each chosen section (\texttt{SELECT ... FOR UPDATE}) to lower its free-seat count, and 25\% of students chose the same popular section (\texttt{CMPE 150.01}). Only one transaction at a time can hold that lock, however many connections are open. (Note: our 2-second sampler records aggregate wait events and \texttt{idle\_txn} queries rather than \texttt{pg\_blocking\_pids}, so lock-holder identity is inferred from the active/idle transaction mix at peak rather than directly joined.)
+
+We kept 8 connections per pod as the default. 24 connections did not serve more students reliably and need three times the database connections.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.92\textwidth]{../experiments/gcp-10k-pool-2026-12-06/pool-comparison.pdf}
+  \caption{Students served with 8 and 24 connections per pod on 6 December. Bars are the mean of two runs, dots the single runs. The dashed line is the 5 December mean of the control setup.}
+  \label{fig:pool}
+\end{figure}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.76\textwidth]{../experiments/gcp-10k-pool-2026-12-06/pool-locks.pdf}
+  \caption{PostgreSQL connections waiting on a row lock, fixed 2 pods, both runs of each setup. Source: \texttt{postgres.jsonl} of each run.}
+  \label{fig:locks}
+\end{figure}
+
+\subsection{What this says about autoscaling}
+
+Autoscaling still served the fewest students: 2,115 against 5,758 for fixed two pods with the same 24 connections. In these runs the seat-count audit no longer ran when a pod started, so the third observation of Section~\ref{sec:why-hpa-trailed} is not the cause. The new pods were created 15 to 27 seconds after the opening and became ready 110 to 130 seconds after it (85 to 115 seconds from creation to ready). Between opening their connection pool and finishing start-up they took about 45 seconds, against about 24 seconds when the same pods started before the opening. They were slowed by the rush, and while they started, the two serving pods served fewer students than without them. We have not separated the remaining causes: CPU on the shared node, and the new pods' start-up queries on the busy database.
+
+\subsection{Day-to-day variation}
+\label{sec:variation}
+
+On 6 December the control setup, fixed two pods with 8 connections, served 1,044 students in the first minute and 5,232 by the end. On 5 December the same setup averaged 1,925 and 8,302, and its lowest run was 7,500. The image, the node type, the database VM and the workload were the same. We do not know what changed; the database VM is a shared-core machine whose speed depends on burst credits and on other tenants of the host. This is why we compare setups only within one day and in alternating order. The ranking was the same on both days: six ready pods first, fixed two pods second, autoscaling last.
+
+\subsection{The same opening driven by Locust}
+\label{sec:locust}
+
+The main series used our gevent client (Section 5.1). To check that it did not shape the result, we ran the opening once per setup with Locust itself on 6 December. One master and four workers ran as Kubernetes Jobs on the same two load nodes, with the scenario \texttt{loadtest/quick\_add.py} and 10,000 users. The run script is \texttt{loadtest/gke-pair/locust\_run.py}. Locust starts the users at 50 per second. Each one signs in and then waits for its arrival second, as in Section 5.1. The application had 8 connections per pod.
+
+Two Locust runs did not count, and we repeated both. In the first fixed-two run, one worker waited 3.5 minutes for room on its node, so 482 students were still signing in when registration opened. In the first autoscaling run, Locust started 100 users per second and the two pods could not serve that many sign-ins: only 8,300 of 10,000 students signed in. In every run we count, all 10,000 students sent the page request.
+
+\begin{table}[htbp]
+  \centering
+  \caption{The opening driven by distributed Locust, original Quick Add, 6 December (\texttt{e2-small}), one run per setup. Unlike Table~\ref{tab:latency}, Locust's reported median and p95 include timed-out/failed requests. Source: \texttt{experiments/gcp-10k-lockfix-2026-12-06/lockfix-summary.csv}.}
+  \label{tab:locust}
+  \small
+  \begin{tabular}{L{6.2cm}R{2.4cm}R{2.8cm}R{2.2cm}}
+    \toprule
+    & Fixed 2 & Autoscaling 2--6 & 6 ready \\
+    \midrule
+    Got a Quick Add answer within 60 s & 1,253 & 807 & 1,304 \\
+    Had a seat at the end & 6,587 & 3,387 & 9,167 \\
+    Preparation page requests that failed & 3,413 & 6,613 & 780 \\
+    Quick Add requests that failed (timeouts) & 3,193 & 2,073 & 1,214 \\
+    Preparation page, median / p95 (s) & 37 / 45 & 45 / 45 & 30 / 45 \\
+    Quick Add, median / p95 (s) & 60 / 60 & 60 / 60 & 50 / 61 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Table~\ref{tab:locust} gives the result. Locust put the setups in the same order as the main series: six ready pods gave 9,167 students a seat, fixed two pods 6,587 and autoscaling 3,387.
+
+\subsection{A code change for the row locks}
+
+Quick Add handles a student's four or five choices in one transaction (\texttt{QuickAddService.add}). It locks the rows of all chosen sections and keeps the locks until the registrations, the receipt rows and the replay record are written. We changed it so that each choice ran in its own short transaction: lock the student, read the eligibility data, lock the section last, register and commit (commit \texttt{28c07ea}). The existing tests passed, as did a new test that runs without a surrounding transaction (\texttt{QuickAddCommitTest}). Right after the Locust runs of the original version, we ran the three setups again with this version, also with Locust and 8 connections per pod.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.96\textwidth]{../experiments/gcp-10k-lockfix-2026-12-06/lockfix-comparison.pdf}
+  \caption{Original Quick Add (one transaction per batch) against the changed one (one transaction per choice), distributed Locust, one run per bar. Source: \texttt{experiments/gcp-10k-lockfix-2026-12-06}.}
+  \label{fig:lockfix}
+\end{figure}
+
+The change removed the lock waits. With six ready pods, the connections waiting on a row lock in the first minute fell from 11.1 to 0.3 on average, and the peak from 39 to 3. But fewer students got a seat in every setup (Figure~\ref{fig:lockfix}): 4,013 against 6,587 with fixed two pods, 1,760 against 3,387 with autoscaling, and 8,585 against 9,167 with six ready pods.
+
+The connections show why. With six pods, the connections idle in a transaction rose from 20.0 to 30.7 of 48. Counted from the code, five choices now take 41 SQL statements and 8 commits instead of 26 statements and 1 commit, and the connection stays busy for all of them. Connection time is what the pods run short of, so shorter locks paid for with longer connection use served fewer students. We reverted the change (commit \texttt{32271b3}).
+
+This also explains the 24-connection result. Locks become the limit only when the pods have more connections than they can keep busy. Below that, the limit is how long each request keeps its connection.
+
+\subsection{Further bottleneck investigation (11 December 2026)}
+\label{sec:dec11}
+
+To further isolate what keeps Quick Add in the tens-of-seconds range, we ran two additional targeted experiments on 11 December in a fresh GCP project (\texttt{boun-reg-copy-48a}) using a dedicated-CPU PostgreSQL VM (\texttt{e2-standard-2}: 2 dedicated vCPUs and 8 GiB RAM, replacing shared-core \texttt{e2-small}). Because the trial project had a 500 GB regional \texttt{SSD\_TOTAL\_GB} quota (4 Autopilot \texttt{ek-standard-8} nodes $\times$ 100 GB + 20 GB DB disk = 420 GB), all load-generator workers ran on one dedicated \texttt{ek-standard-8} node in \texttt{us-central1-a} while all app pods stayed isolated on a second dedicated \texttt{ek-standard-8} node in \texttt{us-central1-a}. We kept the submitted code on \texttt{master} untouched: the 1-node load-script adjustment and all raw 11 December experiment folders are published on branch \texttt{experiments/dec11-followup}, while the exploratory session/cache code remains unmerged on \texttt{fix/quick-add-latency}.
+
+\subsubsection{Dedicated-CPU database VM (\texttt{e2-standard-2}) and port-8081 probes}
+
+We ran one full round of all three setups (\texttt{POOL=8}) with both distributed Locust (\path{experiments/gcp-10k-e2std2-locust-2026-12-11}) and the gevent driver (\path{experiments/gcp-10k-e2std2-gevent-2026-12-11}) using the \texttt{master} image (\texttt{68b2578}, which includes management-port 8081 probes and \texttt{V5\_1\_\_seat\_rules.sql}). Tables~\ref{tab:e2std2-locust} and \ref{tab:e2std2-gevent} and Figure~\ref{fig:e2std2} summarize the outcomes alongside the 5--6 December \texttt{e2-small} runs.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Distributed Locust (\texttt{POOL=8}): 6 December \texttt{e2-small} (Table~\ref{tab:locust}) vs.\ 11 December \texttt{e2-standard-2} (\texttt{master}, one run per setup). Note the setup differences noted in the text.}
+  \label{tab:e2std2-locust}
+  \small
+  \begin{tabular}{L{5.5cm}R{2.8cm}R{2.9cm}R{2.9cm}}
+    \toprule
+    Metric (\texttt{e2-small} $\to$ \textbf{\texttt{e2-standard-2}}) & Fixed 2 & Autoscaling 2--6 & 6 ready \\
+    \midrule
+    Confirmed seat at end & 6,587 $\to$ \textbf{8,821} & 3,387 $\to$ \textbf{5,425} & 9,167 $\to$ \textbf{9,781} \\
+    Confirmed registrations (max 36,739) & 27,164 $\to$ \textbf{34,506} & 14,046 $\to$ \textbf{22,469} & 35,373 $\to$ \textbf{36,732} \\
+    Page failures (of 10,000) & 3,413 $\to$ \textbf{1,166} & 6,613 $\to$ \textbf{4,575} & 780 $\to$ \textbf{4} \\
+    Quick Add failures & 3,193 $\to$ \textbf{0} & 2,073 $\to$ \textbf{0} & 1,214 $\to$ \textbf{0} \\
+    Page median / p95 (s) & 37/45 $\to$ \textbf{30/45} & 45/45 $\to$ \textbf{43/45} & 30/45 $\to$ \textbf{20/36} \\
+    Quick Add median / p95 (s) & 60/60 $\to$ \textbf{43/50} & 60/60 $\to$ \textbf{47/55} & 50/61 $\to$ \textbf{24/36} \\
+    PG idle in transaction (0--60 s) & 9.2 $\to$ \textbf{9.7}/16 & 9.2 $\to$ \textbf{10.3}/17.2 & 20.0 $\to$ \textbf{25.6}/48 \\
+    Zero-ready pod outages & -- $\to$ \textbf{0} & -- $\to$ \textbf{0} & -- $\to$ \textbf{0} \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{table}[htbp]
+  \centering
+  \caption{Gevent driver (\texttt{POOL=8}): 5 December \texttt{e2-small} 10-run mean vs.\ 11 December \texttt{e2-standard-2} (\texttt{master}, one run per setup).}
+  \label{tab:e2std2-gevent}
+  \small
+  \begin{tabular}{L{5.5cm}R{2.8cm}R{2.9cm}R{2.9cm}}
+    \toprule
+    Metric (Dec 5 mean $\to$ \textbf{Dec 11 \texttt{e2-standard-2}}) & Fixed 2 & Autoscaling 2--6 & 6 ready \\
+    \midrule
+    Saw added course within 60 s & 1,925 $\to$ \textbf{1,688} & 1,210 $\to$ \textbf{1,066} & 2,895 $\to$ \textbf{1,916} \\
+    Confirmed seat at end & 8,302 $\to$ \textbf{7,604} & 5,503 $\to$ \textbf{4,150} & 9,751 $\to$ \textbf{9,391} \\
+    Confirmed registrations & 32,973 $\to$ \textbf{30,939} & 22,383 $\to$ \textbf{17,192} & 36,624 $\to$ \textbf{35,874} \\
+    Page timeouts & 1,671 $\to$ \textbf{2,396} & 4,477 $\to$ \textbf{5,850} & 70 $\to$ \textbf{507} \\
+    Page p95 / Quick Add p95 (s) & 43.3/52.0 $\to$ \textbf{43.8/59.2} & 43.5/53.4 $\to$ \textbf{44.2/59.8} & 35.0/36.3 $\to$ \textbf{44.0/48.0} \\
+    PG idle in transaction (0--60 s) & 9.66 $\to$ \textbf{9.87}/16 & 9.77 $\to$ \textbf{9.63}/16.2 & 25.61 $\to$ \textbf{25.17}/48 \\
+    HPA scale req / extra ready (s) & -- & 21.8/96.9 $\to$ \textbf{16.6/108.3} & -- \\
+    Zero-ready pod outages & 10/10 $\to$ \textbf{0} & 9/10 $\to$ \textbf{0} & 10/10 $\to$ \textbf{0} \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.95\textwidth]{../experiments/gcp-10k-e2std2-locust-2026-12-11/locust-opening.pdf}
+  \caption{Distributed Locust openings on \texttt{e2-standard-2} (\texttt{POOL=8}, 11 December 2026). With six ready pods, 9,781 students received seats (36,732 of 36,739 maximum registrations) with 4 page failures and 0 Quick Add failures.}
+  \label{fig:e2std2}
+\end{figure}
+
+Because the 11 December runs differed from 5--6 December in date, GCP project, image version (port-8081 probes and DB constraints), single load node, and repetition count ($n=1$), we do not treat the Locust jump alone as isolated proof of VM speed. Instead, four robust findings stand out across both drivers:
+\begin{enumerate}
+  \item \textbf{App-side connection hold time remains the primary limit:} Quadrupling sustained DB CPU and RAM left PostgreSQL \texttt{idle in transaction} counts nearly identical ($\sim$9.7/16 at 2 pods, $\sim$25.5/48 at 6 pods), and gevent throughput stayed inside the 5 December range. Upgrading the DB VM alone does not fix the 8-connection pool queue.
+  \item \textbf{Dedicated vCPUs removed Locust Quick Add timeouts:} Under distributed Locust, Quick Add failures fell to \textbf{0} in all three setups, and six ready pods confirmed 99.98\% of all possible registrations (36,732/36,739) while cutting Quick Add median latency from 50 s to 24 s.
+  \item \textbf{Same strategy ranking:} \texttt{6 ready > Fixed 2 > Autoscaling 2--6} held in both drivers, and HPA still took 90.1 s (Locust) and 108.3 s (gevent) to add ready pods.
+  \item \textbf{Port-8081 probes fixed the readiness outage:} Zero runs dropped to 0 ready pods (\textbf{0 of 6} vs.\ 29 of 30 on 5 December), with zero seat-count inconsistencies across all 60,000 simulated students.
+\end{enumerate}
+
+\subsubsection{Testing a separate 2-connection session pool and a 1-second opening cache}
+
+Guided by the thread dumps in Section~\ref{sec:dumps} (48.6\% session waits, 21.2\% uncached \texttt{OpeningWindow} waits), we tested an exploratory branch (\texttt{fix/quick-add-latency}, kept unmerged) in a matched 2-pod distributed Locust pair on \texttt{e2-standard-2} on 11 December (same nodes, same VM, single run each):
+\begin{itemize}
+  \item \textbf{Baseline (\texttt{round-21}):} Separated Spring Session JDBC into its own 2-connection pool per pod (\texttt{COURSE\_SESSION\_POOL\_SIZE=2}) alongside the 8-connection app pool (20 DB connections total across 2 pods) and removed a duplicate student lookup on \texttt{/courses}.
+  \item \textbf{Cache (\texttt{round-22}):} Added a 1-second per-pod in-memory cache with coalesced refresh and registrar-update invalidation to \texttt{OpeningWindow.getOpensAt()}.
+\end{itemize}
+
+\begin{table}[htbp]
+  \centering
+  \caption{Exploratory 2-pod distributed Locust tests on \texttt{e2-standard-2} (11 December): shared 8-conn \texttt{master} (\texttt{round-11}) vs.\ split \texttt{8+2} session pool (\texttt{round-21}) and \texttt{8+2} + 1 s opening cache (\texttt{round-22}). Sources on branch \texttt{experiments/dec11-followup}: \texttt{experiments/gcp-10k-e2std2-locust-2026-12-11} and \texttt{experiments/gcp-10k-e2std2-cache-2026-12-11}.}
+  \label{tab:cache-bench}
+  \small
+  \begin{tabular}{L{5.9cm}R{2.6cm}R{2.8cm}R{2.8cm}}
+    \toprule
+    Metric (Fixed 2 pods, \texttt{e2-standard-2}) & \texttt{round-11} (\texttt{master}, 16 shared) & \texttt{round-21} (16 app + 4 sess.) & \texttt{round-22} (+ 1 s opening cache) \\
+    \midrule
+    Setup / sign-in p50 / p95 (s) & 0.11 / 5.6 & 0.26 / 11.0 & 0.26 / 11.0 \\
+    Completed by 60 s (page + Add) & 6,899 (115/s) & 3,502 (58/s) & 4,255 (71/s) \\
+    Page failures (45 s timeout) & 1,166 & 6,831 & 5,789 \\
+    Quick Add failures (60 s timeout) & 0 & 1,905 & 2,407 \\
+    Confirmed seat at end & 8,821 & 3,169 & 4,211 \\
+    Confirmed registrations & 34,506 & 13,157 & 17,457 \\
+    PG \texttt{idle} connections, 0--60 s / 60--120 s & 5.2 / 4.1 & 10.3 / 11.1 & 10.0 / 11.1 \\
+    PG \texttt{registration\_window} \texttt{idle\_txn} (0--60 s) & 0.53 & 0.17 & \textbf{0.00} \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Table~\ref{tab:cache-bench} shows two clear diagnostic results. First, the \textbf{1-second opening cache worked cleanly}: \texttt{registration\_window} disappeared from \texttt{postgres.jsonl} (\texttt{0.00}) and the cache admitted 1,042 more students to Quick Add (3,169 $\to$ 4,211). Second, \textbf{capping Spring Session at 2 connections per pod created a worse bottleneck than the original shared 8-connection pool}: even during the 50/s pre-opening sign-in phase, login latency more than doubled, and during the rush \textbf{10.0 to 11.1 of the 20 DB connections sat completely idle} (minimum 5--8 idle at every sample) while 5,789--6,831 page requests and 1,905--2,407 Quick Adds timed out. Because every request requires two session transactions (read and write), a 4-connection session sub-pool throttled total throughput to $\sim$58--71 req/s and starved the 16 app connections. This reinforces our main architectural recommendation: login sessions should be moved \emph{out of PostgreSQL} (for example to Redis), rather than quarantined into a small JDBC sub-pool.
+
+Finally, code and log inspection identified two smaller contributors to connection hold time: (1) \texttt{ReceiptDelivery.publishBatch()} runs \texttt{@Transactional} while making an outbound HTTPS call to Pub/Sub; our 2-second PostgreSQL samples caught it holding 1 connection per pod for 4--8 s during initial credential cold-start at $t \approx 8$--16 s (about 1--2\% of total pool-seconds across the minute); and (2) Spring Boot's default \texttt{spring.jpa.open-in-view=true} keeps the JPA session open during Thymeleaf rendering on \texttt{/courses}. Neither was the main cause of 40--60 s waits, but both are straightforward improvements for production.
+
+\section{Cost}
+
+\subsection{Actual cost of our experiments}
+
+Table~\ref{tab:cost-actual} compares our Phase 1 estimate with what the Google Cloud console showed on 5 December 2026. Our billing account is in Turkish lira. We convert with the rate implied by the trial credit itself: 14,694.68 TL for \$300, about 48.98 TL per dollar.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Planned and actual project experiment cost. Actual figures are from the Google Cloud console on 5 December 2026; dollar values are converted at 14,694.68 TL = \$300.}
+  \label{tab:cost-actual}
+  \small
+  \begin{tabular}{L{8.6cm}R{2.4cm}R{2.0cm}}
+    \toprule
+    Item & TL & USD \\
+    \midrule
+    Phase 1 estimate for 72 running hours, including a \$20 reserve & -- & 48.44 \\
+    \midrule
+    Project usage shown so far (5 December) & 143.79 & 2.94 \\
+    Amount payable after credits & 0.00 & 0.00 \\
+    Trial credit at the start & 14,694.68 & 300.00 \\
+    Trial credit remaining (98.94\%) & 14,539.54 & 296.83 \\
+    Trial credit used (start minus remaining) & 155.14 & 3.17 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+The credits covered all usage, and the amount payable was 0.00 TL. About 98.94\% of the trial credit, roughly \$296.83 of \$300, was still unused on 5 December. The credit used (155.14 TL) is 11.35 TL more than the project usage line (143.79 TL); the credit belongs to the billing account, not only to the project. Because billing data can lag by more than 24 hours, the 6 December openings (Section~\ref{sec:bottleneck}) came after this reading and add an estimated $\sim$\$2 at Autopilot list rates. Our separate 11 December follow-up project (\texttt{boun-reg-copy-48a}), which ran six \texttt{e2-standard-2} openings plus the two exploratory session/cache rounds before full teardown with \texttt{terraform destroy}, billed \textbf{358 TL} ($\sim$\$7.44 at that account's 14,441 TL = \$300 credit rate), with \textbf{0.00 TL} payable after trial credits.
+
+For the first two 10,000-student trials we estimated two parts from Cloud Monitoring at list prices: about \$0.08 for the experiment pods (1.475 vCPU-hours and 2.48 GiB-hours of pod requests) and about \$0.11 for the receipt function (2,692.84 billable instance-seconds for 102,353 requests). Costs stayed low because Autopilot bills only what the pods request, each run lasted a few minutes, and we destroyed temporary test deployments and clusters immediately after testing.
+
+\subsection{Estimated production cost for Boğaziçi University (\texttt{europe-west3})}
+\label{sec:boun-cost}
+
+To estimate what running this system year-round would cost Boğaziçi University, we model a realistic campus population of \textbf{13,000 students and 1,000 academic personnel (14,000 total users)} hosted in Google Cloud's \textbf{Frankfurt region (\texttt{europe-west3})}, the closest Google Cloud region to Istanbul. We price strictly in Europe (no US regions) using conservative on-demand \texttt{europe-west3} list rates without assuming free-tier discounts.
+
+\textbf{Data protection and residency notice.} This cost estimate \textbf{disregards Turkish data protection and data residency regulations}---in particular \textbf{KVKK (Law No.\ 6698 on the Protection of Personal Data)} and \textbf{Presidential Circular No.\ 2019/12} on public-sector information security. Because Google Cloud does not currently operate a region inside Turkey, hosting real student and academic personnel records in \texttt{europe-west3} would require explicit KVKK legal compliance or running the same Kubernetes and PostgreSQL stack on domestic Turkish infrastructure.
+
+\textbf{Workload assumptions (730 hours/month, full academic year):}
+\begin{itemize}
+  \item \textbf{Peak registration windows (240 peak hours/year, avg.\ 20 h/month):} Three academic terms (Fall, Spring, Summer), covering registration openings, add/drop days, and consent/advisor approval bursts. A scheduled CronJob pre-scales to \textbf{12 ready pods} (6 vCPU, 12 GiB total---double our 10k-student 6-pod setup to provide headroom for 13,000 students and browser retries).
+  \item \textbf{Regular semester traffic (710 h/month):} Daytime browsing of schedules, course catalogues, advisor approvals and registrar administration ($\sim$5--30 req/s, near-zero overnight), served by \textbf{2 baseline pods} (1 vCPU, 2 GiB total).
+  \item \textbf{Receipts and traffic:} $\sim$13,000 students $\times$ 6 courses $\times$ 2.5 terms plus drops/changes $\approx$ \textbf{300,000 PDF receipts/year} ($\sim$25,000/month, $\sim$1.5 GB/year stored) and \textbf{200 GiB/month} of outbound web traffic.
+\end{itemize}
+
+\begin{table}[htbp]
+  \centering
+  \caption{Estimated monthly and annual GCP production cost for Boğaziçi University (13,000 students + 1,000 academic personnel = 14,000 users) in \textbf{Frankfurt (\texttt{europe-west3})}. Conservative on-demand list prices, disregarding KVKK/Turkish data-residency rules. TRY converted at 48.98 TL/USD.}
+  \label{tab:boun-cost}
+  \footnotesize
+  \setlength{\tabcolsep}{4pt}
+  \begin{tabular}{L{3.5cm}L{4.7cm}R{1.4cm}L{3.2cm}R{1.4cm}}
+    \toprule
+    Component & Production HA (Recommended) & USD/mo & Lean (Single VM, no HA) & USD/mo \\
+    \midrule
+    GKE Autopilot cluster fee & 1 regional cluster (\$0.10/h $\times$ 730 h)$^{\dagger}$ & 73.00 & Same & 73.00 \\
+    App pods (regular, 710 h) & 2 pods (1 vCPU, 2 GiB) & 49.42 & Same & 49.42 \\
+    App pods (peak, 20 h/mo) & 12 pre-scaled pods (6 vCPU, 12 GiB) & \textbf{8.35} & Same & \textbf{8.35} \\
+    PostgreSQL database & Cloud SQL \textbf{HA} (2 vCPU, 8 GiB, 50 GiB SSD + backups) & 285.66 & Single \texttt{e2-standard-2} VM + 20 GiB disk & 65.40 \\
+    Session store & Memorystore Redis Basic (1 GiB) & 45.99 & In PostgreSQL & 0.00 \\
+    Networking & Load Balancer (\$18.25) + NAT (\$5) + 200 GiB egress (\$24) & 47.25 & Same & 47.25 \\
+    Receipts pipeline & Pub/Sub + Cloud Function + GCS ($\sim$25k PDFs/mo) & 2.50 & Same & 2.50 \\
+    Observability \& artifacts & Cloud Logging/Monitoring + Registry + 3 secrets & 20.00 & Same & 20.00 \\
+    \midrule
+    \textbf{Total monthly (USD)} & & \textbf{532.17} & & \textbf{265.92} \\
+    \textbf{Total annual (USD)} & & \textbf{6,386.04} & & \textbf{3,191.04} \\
+    \textbf{Cost / user / year (14k)} & & \textbf{\$0.46} & & \textbf{\$0.23} \\
+    \textbf{Approx.\ monthly (TL)} & & \textbf{$\sim$26,067} & & \textbf{$\sim$13,025} \\
+    \bottomrule
+  \end{tabular}
+  \vspace{0.3em}
+  \par\footnotesize{$^{\dagger}$Google Cloud waives one Autopilot/Standard cluster management fee (\$73/mo) per billing account, which lowers Production HA to \textbf{\$459.17/mo (\$5,510/yr, \$0.39/user/yr)} and Lean to \textbf{\$192.92/mo (\$2,315/yr)}.}
+\end{table}
+
+Two conclusions stand out from Table~\ref{tab:boun-cost}. First, \textbf{pre-scaling from 2 to 12 pods for every registration opening across the entire academic year costs only \$8.35/month ($\sim$\$100/year)}---just 1.6\% of the Production HA bill. Second, over half of the production cost (\$285.66/month) is the always-on \textbf{Cloud SQL HA database} required to eliminate our single point of failure, not the burst compute. Overall, a highly available cloud registration system for all 14,000 Boğaziçi students and academic personnel costs approximately \textbf{\$0.46 per user per year} (\$0.39/user/year after the free-cluster credit).
+
+\clearpage
+\section{Limitations}
+\label{sec:limitations}
+
+\begin{itemize}
+  \item \textbf{Data protection and residency:} Hosting student and personnel data in \texttt{europe-west3} (Section~\ref{sec:boun-cost}) disregards Turkish KVKK (Law No.\ 6698) and public-sector data-residency requirements; a production Boğaziçi deployment would need domestic hosting or formal KVKK compliance.
+  \item \textbf{Placement and database redundancy:} All app pods ran on one node, and the tested database was a single VM in one zone with no replica.
+  \item \textbf{Synthetic workload without retries:} The data and choices are synthetic. Our clients never retried, while real students refresh and press the button again.
+  \item \textbf{In-cluster entry point:} In the main series the load generators ran inside the cluster and used a ClusterIP Service, not the internal load balancer.
+  \item \textbf{Coarse monitoring and single-run follow-ups:} One-minute Cloud Monitoring samples can hide short peaks, and our 2-second PostgreSQL sampler did not log \path{pg_blocking_pids} or per-request HikariCP acquisition times. Our 11 December \texttt{e2-standard-2} and session/cache follow-ups ran once per setup ($n=1$) and on a single load node due to trial disk quota.
+  \item \textbf{Receipt backlog:} The receipt function is limited to 5 instances. In the first 10,000-student trials, 85,954 of 102,353 requests returned \texttt{4xx} and 5,487 returned \texttt{5xx}. An empty PostgreSQL outbox confirms Pub/Sub hand-off, not completed GCS PDF writes: during our 11 December teardown, 93,707 of 177,712 confirmed registrations had landed as PDFs in Cloud Storage while retries were still draining.
+\end{itemize}
+
+\section{Conclusion and recommendation}
+
+We deployed a course registration system on GKE Autopilot, a PostgreSQL VM, Pub/Sub and a Cloud Function, with Terraform. In 30 matched runs on \texttt{e2-small}, six pods that were ready at the opening gave 9,751 of 10,000 students a seat on average; autoscaling gave 5,503. Our 11 December follow-ups on a dedicated-CPU \texttt{e2-standard-2} VM confirmed the exact same ranking (\texttt{6 ready > Fixed 2 > Autoscaling}) and verified that our management-port 8081 readiness probes eliminated the all-pods-unready outage (0/6 runs vs.\ 29/30).
+
+Our primary operational recommendation follows from one fact: the opening time is known. So the system should scale \emph{before} the opening, not during it. A reactive HPA cannot catch a 60-second burst: in our main series, new pods became ready 78 to 116 seconds after the opening (60 to 98 seconds from creation to ready; 85 to 115 seconds from creation to ready in the 24-connection pool runs). A simple Kubernetes CronJob raises the HPA minimum before 10:00 and a second one lowers it after the rush---adding only $\sim$\$8.35/month in \texttt{europe-west3}---while keeping HPA active for unexpected load later in the day. When the time of a rush is not known in advance, pods must start faster using Spring ahead-of-time (AOT) processing and Java class data sharing (CDS). The key parts of the scheduled scaling CronJob are shown below (not yet deployed):
+
+\begin{lstlisting}
+# CronJob in namespace course-registration, run by a service account
+# that may patch HPAs. A second job sets minReplicas back to 2 later.
+spec:
+  schedule: "45 9 * * *"        # 09:45, before the 10:00 opening
+  timeZone: "Europe/Istanbul"
+  jobTemplate:
+    spec:
+      template:
+        spec:
+          containers:
+            - name: prescale
+              command:
+                - kubectl
+                - patch
+                - hpa/course-app
+                - -p
+                - '{"spec":{"minReplicas":6}}'
+\end{lstlisting}
+
+The deeper bottleneck is how long each request keeps a database connection, not the number of pods, connections, or DB vCPUs alone. Raising the pool from 8 to 24 moved the queue onto popular-section row locks; splitting Quick Add into per-choice transactions lengthened total connection use; upgrading to \texttt{e2-standard-2} eliminated Locust Quick Add timeouts but left \texttt{idle in transaction} unchanged; and isolating login sessions into a 2-connection JDBC sub-pool starved the app pool. The clear next steps for a production system are: (1) move login sessions out of PostgreSQL into Memorystore for Redis (removing 48.6\% of pool waits), (2) merge the 1-second \texttt{OpeningWindow} cache on a shared app pool (removing 21.2\% of pool waits), (3) set \texttt{spring.jpa.open-in-view=false} and move \texttt{ReceiptDelivery}'s Pub/Sub HTTP call outside \texttt{@Transactional}, and (4) use a regional Cloud SQL HA database in production (at an estimated \$532/month in \texttt{europe-west3}, or \$0.46 per Boğaziçi user per year, subject to KVKK compliance).
+
+\clearpage
+\appendix
+\section{All 30 runs}
+\label{app:runs}
+
+\begin{table}[htbp]
+  \centering
+  \caption{Every run of the main series, from \texttt{experiments/gcp-10k-matched-2026-12-05/runs.csv}. Position is the order inside the block. Student counts are out of 10,000. The last two columns apply to autoscaling only: seconds after the opening until the HPA first asked for more pods, and until more than two pods were ready.}
+  \label{tab:all30}
+  \footnotesize
+  \setlength{\tabcolsep}{3.5pt}
+  \begin{tabular}{r r L{2.7cm} r r r r r r r}
+    \toprule
+    Block & Pos. & Setup & Added 60s & Seat end & Reg. & Page fail & Add fail & Scale req. & Extra rdy \\
+    \midrule
+    1 & 1 & Fixed 2 & 2,516 & 9,805 & 36,739 & 0 & 0 & -- & -- \\
+    1 & 2 & Autoscaling 2--6 & 1,630 & 5,463 & 22,631 & 4,537 & 0 & 25.7 & 97.4 \\
+    1 & 3 & 6 ready at opening & 3,121 & 9,788 & 36,737 & 1 & 0 & -- & -- \\
+    2 & 1 & Autoscaling 2--6 & 1,275 & 5,690 & 23,573 & 4,310 & 0 & 25.2 & 93.4 \\
+    2 & 2 & 6 ready at opening & 3,070 & 9,792 & 36,727 & 4 & 0 & -- & -- \\
+    2 & 3 & Fixed 2 & 1,978 & 8,534 & 33,793 & 1,451 & 0 & -- & -- \\
+    3 & 1 & 6 ready at opening & 3,352 & 9,815 & 36,739 & 0 & 0 & -- & -- \\
+    3 & 2 & Fixed 2 & 1,733 & 8,034 & 32,354 & 1,966 & 4 & -- & -- \\
+    3 & 3 & Autoscaling 2--6 & 1,071 & 6,919 & 28,434 & 3,081 & 0 & 17.0 & 81.9 \\
+    4 & 1 & Fixed 2 & 1,984 & 8,466 & 33,618 & 1,530 & 0 & -- & -- \\
+    4 & 2 & 6 ready at opening & 3,142 & 9,821 & 36,739 & 0 & 0 & -- & -- \\
+    4 & 3 & Autoscaling 2--6 & 1,173 & 9,799 & 36,737 & 1 & 0 & 18.1 & 78.0 \\
+    5 & 1 & Autoscaling 2--6 & 766 & 2,874 & 11,921 & 7,126 & 1,782 & 18.2 & 116.0 \\
+    5 & 2 & Fixed 2 & 1,561 & 7,500 & 30,575 & 2,500 & 608 & -- & -- \\
+    5 & 3 & 6 ready at opening & 2,014 & 9,480 & 36,027 & 415 & 6 & -- & -- \\
+    6 & 1 & 6 ready at opening & 2,297 & 9,674 & 36,464 & 175 & 1 & -- & -- \\
+    6 & 2 & Autoscaling 2--6 & 1,053 & 4,741 & 19,637 & 5,259 & 0 & 13.3 & 92.0 \\
+    6 & 3 & Fixed 2 & 1,917 & 8,056 & 32,418 & 1,943 & 0 & -- & -- \\
+    7 & 1 & Fixed 2 & 1,802 & 7,543 & 30,745 & 2,456 & 5 & -- & -- \\
+    7 & 2 & Autoscaling 2--6 & 1,343 & 5,383 & 22,274 & 4,617 & 6 & 31.2 & 100.2 \\
+    7 & 3 & 6 ready at opening & 3,430 & 9,813 & 36,739 & 0 & 0 & -- & -- \\
+    8 & 1 & Autoscaling 2--6 & 1,532 & 5,547 & 22,959 & 4,453 & 0 & 32.6 & 100.8 \\
+    8 & 2 & 6 ready at opening & 3,000 & 9,800 & 36,737 & 1 & 0 & -- & -- \\
+    8 & 3 & Fixed 2 & 1,749 & 7,771 & 31,496 & 2,229 & 23 & -- & -- \\
+    9 & 1 & 6 ready at opening & 3,174 & 9,805 & 36,738 & 1 & 0 & -- & -- \\
+    9 & 2 & Fixed 2 & 1,787 & 8,113 & 32,577 & 1,885 & 1 & -- & -- \\
+    9 & 3 & Autoscaling 2--6 & 1,415 & 5,499 & 22,751 & 4,501 & 0 & 19.4 & 106.4 \\
+    10 & 1 & Fixed 2 & 2,222 & 9,196 & 35,415 & 751 & 0 & -- & -- \\
+    10 & 2 & 6 ready at opening & 2,351 & 9,724 & 36,589 & 104 & 3 & -- & -- \\
+    10 & 3 & Autoscaling 2--6 & 846 & 3,111 & 12,914 & 6,889 & 1,414 & 17.6 & 102.7 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\end{document}

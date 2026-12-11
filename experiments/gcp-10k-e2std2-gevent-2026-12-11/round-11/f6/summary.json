@@ -1,0 +1,14 @@
+{
+  "students": 10000,
+  "page_ok": 9493,
+  "page_errors": {
+    "ReadTimeout": 507
+  },
+  "add_ok": 9491,
+  "early_saw_added_before_60s": 1916,
+  "postgres_max_connections": 200,
+  "pool_per_pod": 8,
+  "mode": "f6",
+  "final_students_with_seat": 9391,
+  "confirmed_registrations": 35874
+}

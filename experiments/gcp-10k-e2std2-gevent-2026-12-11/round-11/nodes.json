@@ -1,0 +1,10 @@
+{
+  "app": {
+    "node": "gk3-course-reg-nap-ukcyowi4-de334475-n5kl",
+    "instance_type": "ek-standard-8"
+  },
+  "load-a": {
+    "node": "gk3-course-reg-nap-1429x166-aaf9dec2-qd4g",
+    "instance_type": "ek-standard-8"
+  }
+}

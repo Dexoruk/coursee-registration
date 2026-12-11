@@ -74,7 +74,7 @@ def launch(epoch):
     worker = (f"locust -f /work/quick_add.py --worker --master-host {MASTER}.{ns}.svc.cluster.local; "
               + dump_files("/tmp/res/*.csv") + "; exit 0")
     for shard in range(4):
-        job(f"locust-worker-{MODE}-{shard}", "load-a" if shard < 2 else "load-b", worker, "1500m", "3Gi", epoch,
+        job(f"locust-worker-{MODE}-{shard}", "load-a", worker, "1250m", "3Gi", epoch,
             {"app": f"locust-worker-{MODE}", "locust-run": NAME})
 
 

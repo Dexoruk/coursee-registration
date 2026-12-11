@@ -1,0 +1,2 @@
+Method,Name,Error,Occurrences,First Seen,Last Seen
+GET,Opening / preparation,CatchResponseError('Preparation page unavailable'),1166,2026-12-11T11:09:03Z,2026-12-11T11:09:20Z

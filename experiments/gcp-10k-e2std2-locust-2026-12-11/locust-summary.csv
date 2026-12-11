@@ -1,0 +1,4 @@
+mode,round,page_requests,page_failures,page_median_ms,page_p95_ms,add_requests,add_failures,add_median_ms,add_p95_ms,choices_added,choices_full,choices_consent,students_with_seat,confirmed_registrations
+c8,round-11,10000,1166,30000.0,45000.0,8834,0,43000.0,50000.0,34506,4247,998,8821,34506
+f6,round-11,10000,4,20000.0,36000.0,9996,0,24000.0,36000.0,36732,7133,1116,9781,36732
+fh,round-11,10000,4575,43000.0,45000.0,5425,0,47000.0,55000.0,22469,1358,595,5425,22469
