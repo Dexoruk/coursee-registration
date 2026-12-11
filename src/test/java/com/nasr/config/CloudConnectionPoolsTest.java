@@ -33,16 +33,35 @@ class CloudConnectionPoolsTest {
 
     @Autowired HikariDataSource applicationPool;
     @Autowired SessionRepository<? extends Session> sessions;
+    @Autowired @org.springframework.session.jdbc.config.annotation.SpringSessionDataSource HikariDataSource sessionPool;
 
     @Test
     void canSaveReadAndInvalidateLoginWhileAllApplicationConnectionsAreBusy() throws Exception {
         new ResourceDatabasePopulator(new ClassPathResource(
                 "org/springframework/session/jdbc/schema-h2.sql")).execute(applicationPool);
         assertThat(applicationPool.getMaximumPoolSize()).isEqualTo(1);
+        assertThat(sessionPool.getConnectionTimeout()).isEqualTo(applicationPool.getConnectionTimeout());
         try (var busy = applicationPool.getConnection()) {
             assertThat(busy.isClosed()).isFalse();
             verifySessionLifecycle(sessions);
         }
+    }
+
+    @Test
+    void sessionPoolInheritsRelaxedEnvironmentTimeout() {
+        new org.springframework.boot.test.context.runner.ApplicationContextRunner()
+                .withInitializer(context -> context.getEnvironment().setActiveProfiles("cloud"))
+                .withInitializer(context -> context.getEnvironment().getPropertySources().addFirst(
+                        new org.springframework.core.env.SystemEnvironmentPropertySource("test-env",
+                                java.util.Map.of("SPRING_DATASOURCE_HIKARI_CONNECTIONTIMEOUT", "30000"))))
+                .withPropertyValues("spring.datasource.url=jdbc:h2:mem:timeouttest")
+                .withUserConfiguration(CloudConnectionPools.class, Sessions.class)
+                .run(context -> {
+                    assertThat(context.getBean("dataSource", HikariDataSource.class).getConnectionTimeout())
+                            .isEqualTo(30000);
+                    assertThat(context.getBean("sessionDataSource", HikariDataSource.class).getConnectionTimeout())
+                            .isEqualTo(30000);
+                });
     }
 
     private static <S extends Session> void verifySessionLifecycle(SessionRepository<S> repository) {

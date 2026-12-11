@@ -8,6 +8,9 @@ import org.springframework.stereotype.Component;
 public class OpeningWindow {
   private final com.nasr.repository.WindowRepository windows;
   private final Instant opensAt;
+  private volatile CachedOpening cached;
+  private record CachedOpening(Instant value, long loadedAt) {}
+  private static final long CACHE_NANOS = 1_000_000_000L;
 
   public OpeningWindow(
       @Value("${course.opens-at:${REGISTRATION_OPENS_AT:}}") String configured,
@@ -21,7 +24,27 @@ public class OpeningWindow {
   }
 
   public Instant getOpensAt() {
-    return windows.findById(1).map(w -> Instant.ofEpochSecond(w.getOpensAtEpoch())).orElse(opensAt);
+    CachedOpening current = cached;
+    long now = System.nanoTime();
+    if (current != null && now - current.loadedAt() < CACHE_NANOS) {
+      return current.value();
+    }
+    synchronized (this) {
+      current = cached;
+      now = System.nanoTime();
+      if (current == null || now - current.loadedAt() >= CACHE_NANOS) {
+        Instant value = windows.findById(1)
+            .map(w -> Instant.ofEpochSecond(w.getOpensAtEpoch())).orElse(opensAt);
+        current = new CachedOpening(value, System.nanoTime());
+        cached = current;
+      }
+      return current.value();
+    }
+  }
+
+  public synchronized void schedule(Instant opening) {
+    windows.save(new com.nasr.model.RegistrationWindow(1, opening.getEpochSecond()));
+    cached = null;
   }
 
   public boolean isOpen() {

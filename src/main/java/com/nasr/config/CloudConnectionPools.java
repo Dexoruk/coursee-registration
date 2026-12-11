@@ -30,12 +30,12 @@ public class CloudConnectionPools {
     @SpringSessionDataSource
     HikariDataSource sessionDataSource(DataSourceProperties properties,
                                        @Value("${course.session-pool-size:2}") int size,
-                                       @Value("${spring.datasource.hikari.connection-timeout}") long timeout) {
+                                       HikariDataSource applicationPool) {
         HikariDataSource pool = properties.initializeDataSourceBuilder().type(HikariDataSource.class).build();
         pool.setPoolName("http-sessions");
         pool.setMinimumIdle(0);
         pool.setMaximumPoolSize(size);
-        pool.setConnectionTimeout(timeout);
+        pool.setConnectionTimeout(applicationPool.getConnectionTimeout());
         return pool;
     }
 

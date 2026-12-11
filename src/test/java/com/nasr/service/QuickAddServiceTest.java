@@ -26,13 +26,14 @@ import org.springframework.web.server.ResponseStatusException;
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
 @Transactional
+@org.springframework.test.annotation.DirtiesContext(classMode = org.springframework.test.annotation.DirtiesContext.ClassMode.AFTER_EACH_TEST_METHOD)
 class QuickAddServiceTest {
   @Autowired QuickAddService service;
   @Autowired SectionRepository sections;
   @Autowired CourseRepository courses;
   @Autowired UserRepository users;
   @Autowired RegistrationRepository registrations;
-  @Autowired WindowRepository windows;
+  @Autowired OpeningWindow window;
   @Autowired OpeningGate gate;
   @Autowired MockMvc mvc;
 
@@ -92,10 +93,10 @@ class QuickAddServiceTest {
     users.save(User.builder().name("Reader").email("reader@catalogue.invalid")
         .password("unused").role(UserRole.STUDENT).build());
     section("904", false, 7);
-    windows.save(new RegistrationWindow(1, Instant.now().plusSeconds(120).getEpochSecond()));
+    window.schedule(Instant.now().plusSeconds(120));
     mvc.perform(get("/courses/catalogue")).andExpect(redirectedUrl("/registration-closed"));
 
-    windows.save(new RegistrationWindow(1, Instant.now().minusSeconds(1).getEpochSecond()));
+    window.schedule(Instant.now().minusSeconds(1));
     mvc.perform(get("/courses"))
         .andExpect(status().isOk())
         .andExpect(content().string(containsString("/courses/catalogue")))
@@ -108,14 +109,14 @@ class QuickAddServiceTest {
 
   @Test
   void closedWindowRedirectsPageAndRejectsWrites() throws Exception {
-    windows.save(new RegistrationWindow(1, Instant.now().plusSeconds(120).getEpochSecond()));
+    window.schedule(Instant.now().plusSeconds(120));
     var response = new MockHttpServletResponse();
     assertFalse(gate.preHandle(new MockHttpServletRequest("GET", "/courses"), response, this));
     assertEquals("/registration-closed", response.getRedirectedUrl());
     response = new MockHttpServletResponse();
     assertFalse(gate.preHandle(new MockHttpServletRequest("POST", "/quick-add"), response, this));
     assertEquals(423, response.getStatus());
-    windows.save(new RegistrationWindow(1, Instant.now().minusSeconds(1).getEpochSecond()));
+    window.schedule(Instant.now().minusSeconds(1));
     assertTrue(gate.preHandle(new MockHttpServletRequest("POST", "/quick-add"), response, this));
   }
 }
