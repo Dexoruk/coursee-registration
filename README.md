@@ -1,10 +1,52 @@
-# Course Registration System
+# Course registration at opening time on Google Cloud
 
-CMPE 48A uses the [student portal and opening experiment instructions](OPENING.md). Start the local preview with `docker compose -f compose.preview.yaml up --build -d` and open `http://localhost:8480`.
+CMPE 48A Cloud Computing term project by Doruk Okur and Ömer Taha Örnek.
 
-A secure course registration system built with Spring Boot 3.x featuring dual authentication (session-based for web UI + JWT for REST API), concurrency-safe registration, and event-driven email notifications.
+At Boğaziçi, course registration opens at a fixed time and most students try to add their
+courses in the first minute. We deployed a Spring Boot registration portal on Google Cloud
+and asked: if 10,000 students arrive in the first minute, how should the web application run
+on Kubernetes so that the most students get a seat? We compared six ready pods, two fixed
+pods and CPU autoscaling (2 to 6 pods) with Locust. Six ready pods gave 9,751 of 10,000
+students a seat on average, autoscaling 5,503.
 
-## Features
+| Deliverable | Where |
+|---|---|
+| Report | [docs/final-report.pdf](docs/final-report.pdf) |
+| Slides | [docs/presentation.pptx](docs/presentation.pptx) |
+| Replicate the setup | [Deploy to a selected GCP project](#deploy-to-a-selected-gcp-project) |
+| Rerun the experiments | [Reproducing the experiments](#reproducing-the-experiments) |
+
+### How the course requirements map to this repository
+
+| Requirement | Implementation |
+|---|---|
+| Containerized workloads on Kubernetes, scalable | GKE Autopilot Deployment with a Horizontal Pod Autoscaler (2 to 6 pods): [deploy/app.yaml](deploy/app.yaml), [deploy/hpa.yaml](deploy/hpa.yaml) |
+| Virtual machine with a functional role | PostgreSQL 15 on an e2-small Compute Engine VM holds seats, registrations and sessions: [infra/database.tf](infra/database.tf) |
+| Serverless function | A 2nd-gen Cloud Function, triggered through Pub/Sub, writes each registration receipt PDF to a private bucket: [functions/receipts](functions/receipts), [infra/receipts.tf](infra/receipts.tf) |
+| Locust performance tests | Student workload [loadtest/quick_add.py](loadtest/quick_add.py), distributed Locust on GKE [loadtest/gke-pair/locust_run.py](loadtest/gke-pair/locust_run.py) |
+| Results and charts | [experiments/](experiments) (raw data per run) |
+| Terraform (bonus) | [infra/](infra): VPC, GKE, VM, Pub/Sub, function, buckets, IAM, secrets |
+
+### Repository layout
+
+- `src/`: the Spring Boot application (forked from [nassimnasr/coursee-registration](https://github.com/nassimnasr/coursee-registration); Quick Add, the opening gate, receipts and the cloud profile are ours)
+- `infra/`: Terraform for the whole GCP project
+- `deploy/`: Kubernetes manifests and the deploy and portal scripts
+- `functions/receipts/`: the receipt Cloud Function
+- `loadtest/`: Locust scripts and the experiment runners
+- `experiments/`: measured runs and charts
+- `docs/`: report and slides
+
+Run the portal locally with `docker compose -f compose.preview.yaml up --build -d` and open
+`http://localhost:8480`. [OPENING.md](OPENING.md) describes the student portal and the opening.
+
+## The application
+
+The upstream project is a secure course registration system built with Spring Boot 3.x,
+featuring dual authentication (session-based for the web UI and JWT for the REST API),
+concurrency-safe registration and event-driven email notifications.
+
+### Features
 
 - **Spring MVC** - Server-rendered pages with Thymeleaf
 - **Dual Authentication**:
@@ -18,7 +60,7 @@ A secure course registration system built with Spring Boot 3.x featuring dual au
   - Concurrency-safe seat management (pessimistic locking)
 - **Spring Integration** - Event-driven email notifications
 
-## Tech Stack
+### Tech Stack
 
 - Spring Boot 3.2.5
 - Spring Security 6
@@ -327,11 +369,10 @@ mvn test
 ```
 
 Tests cover:
-- Registration service business logic
+- Registration rules: full sections, prerequisites, schedule conflicts, one section per course
+- Quick Add batches and replayed submissions
 - JWT authentication filter
-- Prerequisite validation
-- Schedule conflict detection
-- Waitlist functionality
+- Kubernetes probe endpoints answering without a session
 
 ## License
 
