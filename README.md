@@ -13,6 +13,7 @@ students a seat on average, autoscaling 5,503.
 |---|---|
 | Report | [docs/final-report.pdf](docs/final-report.pdf) |
 | Slides | [docs/presentation.pptx](docs/presentation.pptx) |
+| Demo video (1:42) | [youtu.be/_oNpStSHX9E](https://youtu.be/_oNpStSHX9E) |
 | Replicate the setup | [Deploy to a selected GCP project](#deploy-to-a-selected-gcp-project) |
 | Rerun the experiments | [Reproducing the experiments](#reproducing-the-experiments) |
 
