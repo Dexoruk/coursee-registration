@@ -1,0 +1,45 @@
+\documentclass[border=4pt]{standalone}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{mathptmx}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning}
+\newcommand{\code}[1]{\texttt{#1}}
+\begin{document}
+\begin{tikzpicture}[
+  box/.style={draw, rounded corners=2pt, align=center, font=\footnotesize,
+    minimum height=0.95cm, text width=3.2cm, fill=white},
+  wide/.style={box, text width=3.6cm},
+  arr/.style={-{Stealth[length=2mm]}, thick},
+  lab/.style={font=\footnotesize, fill=white, inner sep=1.5pt, align=center}
+]
+  \draw[dashed, rounded corners=4pt] (2.0,1.3) rectangle (10.9,-6.35);
+  \node[font=\footnotesize, anchor=south west] at (2.05,-6.32) {VPC \code{course-reg}, region us-central1};
+  \draw[densely dotted, rounded corners=4pt] (2.2,1.0) rectangle (10.7,-3.35);
+  \node[font=\footnotesize, anchor=south west] at (2.25,-3.32) {GKE Autopilot cluster, private nodes};
+
+  \node[box, text width=1.2cm] (student) at (0.5,0) {Student\\browser};
+  \node[box] (lb) at (4.1,0) {Internal load balancer\\Service \code{course-portal}};
+  \node[wide] (app) at (8.45,0) {Deployment \code{course-app}\\2--6 pods\\0.5 vCPU and 1 GiB each\\HPA target: 60\% CPU};
+  \node[box] (load) at (4.1,-2.1) {Load generator Jobs\\(tests only)};
+  \node[box] (nat) at (4.1,-4.75) {Cloud Router and\\Cloud NAT (outbound)};
+  \node[wide] (db) at (8.45,-4.75) {Compute Engine VM\\e2-small, PostgreSQL 15\\20 GiB disk, private IP\\zone us-central1-a};
+
+  \node[wide] (ar) at (8.45,2.5) {Artifact Registry\\(app image)};
+  \node[box, text width=3.4cm] (sm) at (13.5,2.5) {Secret Manager\\(3 secrets)};
+  \node[box, text width=3.4cm] (ps) at (13.5,0) {Pub/Sub topic\\(receipt events)};
+  \node[box, text width=3.4cm] (fn) at (13.5,-2.35) {Cloud Function (2nd gen)\\makes the PDF};
+  \node[box, text width=3.4cm] (gcs) at (13.5,-4.75) {Cloud Storage\\(private receipts)};
+
+  \draw[arr] (student) -- node[lab, above] {HTTP} (lb);
+  \draw[arr] (lb) -- (app);
+  \draw[arr] (load.east) -- node[lab, sloped, below] {HTTP} (app.south west);
+  \draw[arr, <->] (app) -- node[lab, right] {SQL over TLS} (db);
+  \draw[arr] (app) -- node[lab, above] {events} (ps);
+  \draw[arr] (ps) -- node[lab, right] {Eventarc} (fn);
+  \draw[arr] (fn) -- node[lab, right] {write PDF} (gcs);
+  \draw[arr] (gcs.north west) -- node[lab, sloped, above, pos=.3] {download} (app.south east);
+  \draw[arr] (ar) -- node[lab, right] {image} (app);
+  \draw[arr] (sm.west) -- node[lab, sloped, above] {secrets (CSI)} (app.north east);
+\end{tikzpicture}
+\end{document}
