@@ -54,6 +54,8 @@
 \begin{document}
 \maketitle
 
+\noindent\textbf{Demo video:} \url{https://youtu.be/_oNpStSHX9E}
+
 \section{Introduction}
 
 We wanted to recreate the student experience of Bo\u{g}azi\c{c}i University's registration system, BUIS. At the beginning of every semester, we go through a stressful course selection process ourselves, and we wanted to see how we could improve it. Registration opens at a fixed time, and many students try to add their courses in the first few minutes. In Phase 1 we planned a registration system on Google Cloud and a Locust test that compares a fixed number of pods with autoscaling. This report describes what we built, how we deployed it, how we tested it, what caused the observed latencies, and what it would cost both for our experiments and for a full university deployment.
@@ -66,7 +68,7 @@ Inside the pods, almost every request thread was waiting for one of the pod's 8 
 
 \textbf{Original application:} \url{https://github.com/nassimnasr/coursee-registration}\\
 \textbf{Our repository:} \url{https://github.com/Dexoruk/coursee-registration}\\
-\textbf{Submitted code:} branch \texttt{master}. This report is \path{docs/final-report.pdf} there, and the demo video is at \url{https://youtu.be/_oNpStSHX9E}. The 5--6 December experiments measured the pre-hardening image (\texttt{sha256:8d2e12fe...}, branch \texttt{cmpe48a/registration-opening}). Since then \texttt{master} has merged management-port probes, graceful shutdown and database-level seat rules (commits \texttt{69c2eed} and \texttt{1c591cd}); this version has run on the cluster since 11 December.\\
+\textbf{Submitted code:} branch \texttt{master}. This report is \path{docs/final-report.pdf} there. The 5--6 December experiments measured the pre-hardening image (\texttt{sha256:8d2e12fe...}, branch \texttt{cmpe48a/registration-opening}). Since then \texttt{master} has merged management-port probes, graceful shutdown and database-level seat rules (commits \texttt{69c2eed} and \texttt{1c591cd}); this version has run on the cluster since 11 December.\\
 \textbf{Follow-up experiments:} branch \texttt{experiments/dec11-followup} holds the 11 December artifacts: the single-load-node script adjustment (\path{loadtest/gke-pair/locust_run.py} and \path{opening_run.py}) and the three experiment folders (\path{experiments/gcp-10k-e2std2-locust-2026-12-11}, \path{gcp-10k-e2std2-gevent-2026-12-11} and \path{gcp-10k-e2std2-cache-2026-12-11}). Our exploratory session-pool and cache code remains on the unmerged branch \texttt{fix/quick-add-latency}.
 
 \section{The application}
